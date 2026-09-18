@@ -1,0 +1,29 @@
+{
+  "name": "ampec-register-react",
+  "private": true,
+  "version": "10.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "node scripts/check-imports.mjs",
+    "check": "node scripts/check-imports.mjs",
+    "validate": "node scripts/check-imports.mjs && node scripts/check-css.mjs"
+  },
+  "dependencies": {
+    "axios": "^1.20.0",
+    "lucide-react": "^1.44.0",
+    "motion": "^13.2.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router-dom": "^7.18.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.1.1",
+    "vite": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

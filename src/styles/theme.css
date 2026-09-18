@@ -1,0 +1,141 @@
+/* =========================================================
+   AMPEC REGISTER THEME SYSTEM V6
+========================================================= */
+
+.theme-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--brand-800);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 160ms var(--ease), border-color 160ms var(--ease), background 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+
+.theme-toggle:hover {
+  transform: translateY(-1px);
+  border-color: rgba(58,115,200,.22);
+  box-shadow: 0 8px 18px rgba(23,59,115,.09);
+}
+
+.theme-toggle > span { display: grid; place-items: center; }
+
+[data-theme='dark'] {
+  --brand-950: #eaf2ff;
+  --brand-900: #dbe9ff;
+  --brand-800: #b9d3ff;
+  --brand-700: #95baff;
+  --brand-600: #78a7f6;
+  --brand-500: #5f91e7;
+  --ink-950: #f8fafc;
+  --ink-900: #eef3fb;
+  --ink-800: #e4eaf3;
+  --ink-700: #ccd5e3;
+  --ink-600: #b2bdcc;
+  --ink-500: #96a3b5;
+  --ink-400: #7d899a;
+  --line: rgba(171,196,232,.14);
+  --line-strong: rgba(171,196,232,.24);
+  --canvas: #091426;
+  --canvas-2: #0d1b30;
+  --surface: rgba(14,28,49,.9);
+  --surface-solid: #101f35;
+  --surface-soft: rgba(18,34,57,.92);
+  --glass: rgba(16,31,52,.78);
+  --shadow-xs: 0 2px 10px rgba(0,0,0,.18);
+  --shadow-sm: 0 8px 24px rgba(0,0,0,.22);
+  --shadow-md: 0 16px 44px rgba(0,0,0,.28);
+  --shadow-lg: 0 28px 80px rgba(0,0,0,.35);
+}
+
+[data-theme='dark'] body { background: var(--canvas); color: var(--ink-700); }
+[data-theme='dark'] .animated-bg__wash { background: linear-gradient(110deg, rgba(7,18,34,.95), rgba(10,24,43,.93) 48%, rgba(8,21,39,.95)); }
+[data-theme='dark'] .app-topbar,
+[data-theme='dark'] .motion-card,
+[data-theme='dark'] .content-card,
+[data-theme='dark'] .settings-card,
+[data-theme='dark'] .profile-card,
+[data-theme='dark'] .dashboard-guests-card,
+[data-theme='dark'] .dashboard-leave-workflow,
+[data-theme='dark'] .today-attendance--table,
+[data-theme='dark'] .roster-card--management,
+[data-theme='dark'] .admin-toolbar,
+[data-theme='dark'] .history-toolbar,
+[data-theme='dark'] .responsive-data__table-wrap,
+[data-theme='dark'] .responsive-data__table,
+[data-theme='dark'] .data-card,
+[data-theme='dark'] .modal,
+[data-theme='dark'] .search-box,
+[data-theme='dark'] .search-box__suggestions,
+[data-theme='dark'] .toast,
+[data-theme='dark'] .account-menu__trigger,
+[data-theme='dark'] .account-menu__popover {
+  background: var(--surface-solid) !important;
+  color: var(--ink-700);
+  border-color: var(--line) !important;
+}
+
+[data-theme='dark'] .responsive-data__table th,
+[data-theme='dark'] .today-attendance-table th,
+[data-theme='dark'] .dashboard-guests-table th,
+[data-theme='dark'] .roster-table--bordered th {
+  background: linear-gradient(180deg, #142640, #101f35) !important;
+  color: var(--ink-600) !important;
+}
+
+[data-theme='dark'] .responsive-data__table td,
+[data-theme='dark'] .today-attendance-table td,
+[data-theme='dark'] .dashboard-guests-table td,
+[data-theme='dark'] .roster-table--bordered td,
+[data-theme='dark'] .data-card__field {
+  background: var(--surface-solid);
+  border-color: var(--line) !important;
+}
+
+[data-theme='dark'] input,
+[data-theme='dark'] textarea,
+[data-theme='dark'] select,
+[data-theme='dark'] .field__control {
+  color: var(--ink-800) !important;
+  background: #0d1a2e !important;
+  border-color: var(--line) !important;
+}
+
+[data-theme='dark'] .login-shell { background: #0d1a2e; border-color: var(--line); }
+[data-theme='dark'] .login-panel { background: radial-gradient(circle at 100% 0%, rgba(58,115,200,.09), transparent 28%), #101f35; }
+[data-theme='dark'] .login-panel__heading h2,
+[data-theme='dark'] .login-card__heading h1 { color: var(--ink-950); }
+[data-theme='dark'] .login-panel__topline .app-logo,
+[data-theme='dark'] .login-logo-wrap { background: #fff; border-radius: 12px; padding: 5px 7px; }
+[data-theme='dark'] .login-divider::before,
+[data-theme='dark'] .login-divider::after { background: var(--line); }
+
+[data-theme='dark'] .button--soft,
+[data-theme='dark'] .button--ghost,
+[data-theme='dark'] .icon-button,
+[data-theme='dark'] .theme-toggle,
+[data-theme='dark'] .today-button,
+[data-theme='dark'] .dashboard-guests-card__view-all,
+[data-theme='dark'] .today-attendance__view-all {
+  background: #142640 !important;
+  color: var(--ink-800) !important;
+  border-color: var(--line) !important;
+}
+
+[data-theme='dark'] .empty-state,
+[data-theme='dark'] .today-attendance__empty,
+[data-theme='dark'] .dashboard-guests-card__empty,
+[data-theme='dark'] .roster-card__empty { background: rgba(13,26,46,.72) !important; }
+
+@media (max-width: 860px) {
+  .theme-toggle { width: 38px; padding: 0; }
+}

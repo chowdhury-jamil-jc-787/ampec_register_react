@@ -1,0 +1,28 @@
+/* =========================================================
+   LIGHTWEIGHT PREMIUM EFFECTS V4
+   Short, finite feedback only. No page-shaking decorative loops.
+========================================================= */
+
+.hover-lift-fast {
+  transition: transform 170ms var(--ease), box-shadow 170ms var(--ease), border-color 170ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift-fast:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.app-topbar__route-flicker,
+.auth-brand-panel__signal,
+.loading-mini-dot {
+  animation: premiumFlicker .72s ease 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-topbar__route-flicker,
+  .auth-brand-panel__signal,
+  .loading-mini-dot {
+    animation: none !important;
+  }
+}

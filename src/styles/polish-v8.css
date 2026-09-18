@@ -1,0 +1,281 @@
+/* =========================================================
+   AMPEC REGISTER - PROFESSIONAL POLISH V8
+   Final visual pass for alignment, compact table actions,
+   reusable tooltips and lightweight finite motion.
+========================================================= */
+
+@keyframes v8BrandReveal {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes v8AvatarReveal {
+  from { opacity: .7; transform: scale(.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes v8SoftSweep {
+  from { transform: translateX(-145%) skewX(-18deg); opacity: 0; }
+  20% { opacity: .45; }
+  to { transform: translateX(460%) skewX(-18deg); opacity: 0; }
+}
+
+@keyframes v8TableGlow {
+  from { opacity: 0; transform: scaleX(.55); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+/* =========================================================
+   SIDEBAR BRAND
+========================================================= */
+
+.sidebar__brand {
+  justify-content: center;
+  text-align: center;
+}
+
+.sidebar__brand .app-logo {
+  width: 100%;
+  justify-content: center;
+  animation: v8BrandReveal .34s cubic-bezier(.22,1,.36,1) both;
+}
+
+.sidebar__brand .app-logo img {
+  margin: 0 auto;
+  object-position: center center !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sidebar__brand .app-logo:hover img {
+    transform: scale(1.025);
+  }
+}
+
+.sidebar__brand .app-logo img {
+  transition: transform 180ms var(--ease), filter 180ms var(--ease);
+}
+
+/* =========================================================
+   AVATAR ALIGNMENT / VISIBILITY
+========================================================= */
+
+.user-avatar {
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  animation: v8AvatarReveal .28s cubic-bezier(.22,1,.36,1) both;
+}
+
+.user-avatar__initials {
+  inset: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #fff !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  transform: none !important;
+}
+
+/* =========================================================
+   ICON ACTION BUTTONS
+========================================================= */
+
+.responsive-data__action-head,
+.responsive-data__action-cell {
+  width: 104px;
+}
+
+.responsive-data__action-cell .table-actions,
+.responsive-data__action-cell > .icon-button,
+.data-card__field--actions > div,
+.data-card__field--actions .table-actions {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap !important;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.responsive-data__action-cell > .icon-button,
+.data-card__field--actions > div > .icon-button {
+  margin-inline: auto;
+}
+
+.responsive-data__action-cell .icon-button,
+.data-card__field--actions .icon-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.icon-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    transform 160ms var(--ease),
+    border-color 160ms var(--ease),
+    background 160ms var(--ease),
+    color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+
+.icon-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(circle at 35% 25%, rgba(255,255,255,.5), transparent 48%);
+  opacity: .35;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .responsive-data__action-cell .icon-button:hover,
+  .data-card__field--actions .icon-button:hover {
+    transform: translateY(-2px) scale(1.055);
+    box-shadow: 0 9px 20px rgba(23,59,115,.12);
+  }
+
+  .responsive-data__action-cell .icon-button:hover svg,
+  .data-card__field--actions .icon-button:hover svg {
+    transform: scale(1.08) rotate(-3deg);
+  }
+}
+
+.icon-button svg {
+  transition: transform 160ms var(--ease);
+}
+
+/* =========================================================
+   PORTAL TOOLTIP
+========================================================= */
+
+.ui-tooltip {
+  position: fixed;
+  z-index: 2000;
+  max-width: min(240px, calc(100vw - 24px));
+  padding: 7px 10px;
+  border: 1px solid rgba(23,59,115,.12);
+  border-radius: 9px;
+  color: #fff;
+  background: rgba(8,25,52,.97);
+  box-shadow: 0 12px 28px rgba(7,22,46,.22);
+  font-size: 10px;
+  font-weight: 560;
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+}
+
+.ui-tooltip--top {
+  transform: translate(-50%, -100%);
+  transform-origin: bottom center;
+}
+
+.ui-tooltip--bottom {
+  transform: translate(-50%, 0);
+  transform-origin: top center;
+}
+
+/* =========================================================
+   TABLE / CARD FINISH
+========================================================= */
+
+.responsive-data__table-wrap {
+  position: relative;
+}
+
+.responsive-data__table-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 16%;
+  left: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(58,115,200,.25), rgba(255,212,0,.35), transparent);
+  transform-origin: center;
+  animation: v8TableGlow .5s cubic-bezier(.22,1,.36,1) both;
+  pointer-events: none;
+}
+
+.responsive-data__table tbody tr,
+.data-card {
+  transform-origin: center top;
+}
+
+.data-card__field--actions > span {
+  align-self: center;
+}
+
+@media (max-width: 1100px) {
+  .data-card__field--actions > div {
+    justify-content: flex-end !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .data-card__field--actions > div {
+    justify-content: flex-start !important;
+  }
+}
+
+/* =========================================================
+   PROFILE / BUTTON FINISH
+========================================================= */
+
+.profile-hero .user-avatar--xl {
+  box-shadow:
+    0 15px 34px rgba(23,59,115,.2),
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 0 0 1px rgba(255,255,255,.06);
+}
+
+.button__shine {
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -28%;
+  width: 20%;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.34), transparent);
+  transform: skewX(-18deg);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover .button__shine {
+    opacity: 1;
+    animation: v8SoftSweep .62s var(--ease) 1;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE SAFETY
+========================================================= */
+
+.table-actions,
+.row-actions,
+.action-row,
+.responsive-data__action-cell,
+.data-card__field--actions > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar__brand .app-logo,
+  .user-avatar,
+  .responsive-data__table-wrap::after,
+  .button__shine {
+    animation: none !important;
+  }
+}

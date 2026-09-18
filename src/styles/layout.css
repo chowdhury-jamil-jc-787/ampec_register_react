@@ -1,0 +1,104 @@
+/* =========================================================
+   AMPEC REGISTER - LAYOUT PRIMITIVES
+   Generic page/grid layout only. Application chrome lives in shell.css.
+========================================================= */
+
+.auth-layout {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.page-header {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 22px;
+  margin: 0 0 18px;
+  padding: 0;
+  background: transparent;
+}
+
+.page-header__copy {
+  min-width: 0;
+}
+
+.page-header__copy h1 {
+  margin: 5px 0 6px;
+  color: var(--brand-950);
+  font-size: clamp(27px, 2.3vw, 38px);
+  font-weight: 720;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.page-header__copy > p {
+  margin: 0;
+  max-width: 760px;
+  color: var(--ink-500);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.page-header__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dashboard-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(250px, 0.65fr);
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.75fr);
+  gap: 15px;
+}
+
+.record-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.record-grid--guests {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.user-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.page-header > *,
+.kpi-grid > *,
+.dashboard-main-grid > *,
+.profile-grid > *,
+.hero-grid > *,
+.record-grid > *,
+.user-card-grid > * {
+  min-width: 0;
+}

@@ -1,0 +1,187 @@
+/* =========================================================
+   AMPEC REGISTER - PROFESSIONAL POLISH V10
+   Finite, GPU-friendly motion and spacing refinements.
+========================================================= */
+
+@keyframes v10SoftRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes v10IconSettle {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(.86);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes v10RosterAccent {
+  0% {
+    opacity: 0;
+    transform: scaleX(.35);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+/* ---------------------------------------------------------
+   EMPLOYEE LEAVE HISTORY
+--------------------------------------------------------- */
+
+.leave-history-block .section-header {
+  margin-bottom: 10px;
+}
+
+.leave-history-block .filter-row {
+  margin-bottom: 16px;
+}
+
+.leave-history-block .responsive-data,
+.leave-history-block .empty-state,
+.leave-history-block .data-error-state {
+  animation: v10SoftRise .34s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.leave-history-block .filter-chip {
+  transition:
+    transform 160ms var(--ease),
+    border-color 160ms var(--ease),
+    background 160ms var(--ease),
+    box-shadow 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .leave-history-block .filter-chip:hover {
+    box-shadow: 0 8px 18px rgba(23, 59, 115, .08);
+  }
+}
+
+/* ---------------------------------------------------------
+   LOGIN FEATURE ICON ALIGNMENT
+--------------------------------------------------------- */
+
+.auth-brand-feature__icon {
+  display: grid !important;
+  place-items: center !important;
+  align-items: center !important;
+  justify-items: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+}
+
+.auth-brand-feature__icon svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: 0 0 auto;
+  transform-origin: center;
+  animation: v10IconSettle .38s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.auth-brand-feature:nth-child(2) .auth-brand-feature__icon svg {
+  animation-delay: .05s;
+}
+
+.auth-brand-feature:nth-child(3) .auth-brand-feature__icon svg {
+  animation-delay: .1s;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .auth-brand-feature:hover .auth-brand-feature__icon svg {
+    transform: scale(1.08) rotate(-3deg);
+  }
+}
+
+/* ---------------------------------------------------------
+   WEEKLY ROSTER MICRO-MOTION
+--------------------------------------------------------- */
+
+.roster-card--management {
+  position: relative;
+  isolation: isolate;
+}
+
+.roster-card--management::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(58,115,200,.6), rgba(53,211,154,.55), transparent);
+  transform-origin: center;
+  animation: v10RosterAccent .5s cubic-bezier(.22, 1, .36, 1) both;
+  pointer-events: none;
+}
+
+.roster-card--management > * {
+  position: relative;
+  z-index: 1;
+}
+
+.roster-table tbody tr {
+  transition:
+    transform 170ms var(--ease),
+    box-shadow 170ms var(--ease);
+}
+
+.roster-day-cell,
+.roster-schedule-badge,
+.roster-attendance-badge,
+.roster-day-actions__trigger {
+  transition:
+    transform 170ms var(--ease),
+    color 170ms var(--ease),
+    border-color 170ms var(--ease),
+    background 170ms var(--ease),
+    box-shadow 170ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .roster-table tbody tr:hover {
+    transform: translateY(-1px);
+  }
+
+  .roster-day-cell:hover .roster-schedule-badge,
+  .roster-day-cell:hover .roster-attendance-badge {
+    transform: translateY(-1px) scale(1.025);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leave-history-block .responsive-data,
+  .leave-history-block .empty-state,
+  .leave-history-block .data-error-state,
+  .auth-brand-feature__icon svg,
+  .roster-card--management::before {
+    animation: none !important;
+  }
+
+  .roster-table tbody tr:hover,
+  .roster-day-cell:hover .roster-schedule-badge,
+  .roster-day-cell:hover .roster-attendance-badge,
+  .auth-brand-feature:hover .auth-brand-feature__icon svg {
+    transform: none !important;
+  }
+}

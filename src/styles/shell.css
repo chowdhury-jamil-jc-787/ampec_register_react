@@ -1,0 +1,399 @@
+/* =========================================================
+   AMPEC REGISTER - APPLICATION SHELL V4
+   Stable fixed chrome, opaque scroll shield, no horizontal drift.
+========================================================= */
+
+.app-shell,
+.operator-page {
+  --topbar-top: 12px;
+  --topbar-height: 78px;
+  --topbar-gap: 14px;
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  max-width: 100%;
+  background: transparent;
+  overflow-x: clip;
+}
+
+.app-shell__content {
+  position: relative;
+  z-index: 3;
+  width: auto;
+  min-width: 0;
+  min-height: 100dvh;
+  margin-left: var(--sidebar-w);
+  padding-top: calc(var(--topbar-top) + var(--topbar-height) + var(--topbar-gap));
+  overflow-x: clip;
+}
+
+/* Opaque mask behind the fixed navbar. Scrolling content can never show above it. */
+.app-shell::before,
+.operator-page::before {
+  content: '';
+  position: fixed;
+  z-index: 84;
+  top: 0;
+  right: 0;
+  height: calc(var(--topbar-top) + var(--topbar-height) + var(--topbar-gap));
+  background: var(--canvas);
+  pointer-events: none;
+}
+
+.app-shell::before {
+  left: var(--sidebar-w);
+}
+
+.operator-page::before {
+  left: 0;
+}
+
+.animated-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--canvas);
+}
+
+.animated-bg__image {
+  position: absolute;
+  inset: 0;
+  background-image: url('../assets/images/ampec_background.png');
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.14;
+  filter: saturate(0.8) contrast(0.96);
+}
+
+.animated-bg__wash {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(110deg, rgba(247,250,255,.97), rgba(243,247,252,.94) 48%, rgba(238,244,251,.95)),
+    radial-gradient(circle at 82% 14%, rgba(58,115,200,.07), transparent 28%),
+    radial-gradient(circle at 12% 84%, rgba(255,212,0,.05), transparent 22%);
+}
+
+.animated-bg__accent {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  opacity: 0.28;
+}
+
+.animated-bg__accent--one {
+  top: -120px;
+  right: 8%;
+  background: radial-gradient(circle, rgba(58,115,200,.11), transparent 70%);
+}
+
+.animated-bg__accent--two {
+  bottom: -140px;
+  left: 14%;
+  background: radial-gradient(circle, rgba(255,212,0,.08), transparent 72%);
+}
+
+/* =========================================================
+   DESKTOP SIDEBAR
+========================================================= */
+
+.sidebar {
+  position: fixed;
+  z-index: 92;
+  top: 14px;
+  bottom: 14px;
+  left: 14px;
+  width: calc(var(--sidebar-w) - 28px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 24px;
+  color: #fff;
+  background: linear-gradient(180deg, #12305f 0%, #0d274f 52%, #091e3e 100%);
+  box-shadow: 0 24px 62px rgba(10,29,59,.23);
+}
+
+.sidebar::before,
+.sidebar::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.sidebar::before {
+  width: 170px;
+  height: 170px;
+  left: -60px;
+  top: -70px;
+  background: radial-gradient(circle, rgba(58,115,200,.32), transparent 68%);
+}
+
+.sidebar::after {
+  width: 160px;
+  height: 160px;
+  right: -90px;
+  bottom: 4%;
+  border: 1px solid rgba(255,212,0,.14);
+  box-shadow: 0 0 0 28px rgba(255,212,0,.025), 0 0 0 56px rgba(255,212,0,.015);
+}
+
+.sidebar__brand {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-height: 70px;
+  padding: 10px 9px 15px;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+}
+
+.sidebar__brand .app-logo {
+  max-width: 100%;
+}
+
+.sidebar__brand .app-logo img {
+  width: 158px;
+  max-width: 100%;
+  max-height: 50px;
+  object-fit: contain;
+  object-position: left center;
+  filter: none !important;
+}
+
+.sidebar__navigation-area {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 3px 8px 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.18) transparent;
+}
+
+.sidebar__navigation-area::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar__navigation-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar__navigation-area::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255,255,255,.16);
+}
+
+.sidebar__section + .sidebar__section {
+  margin-top: 18px;
+}
+
+.sidebar__section-label {
+  display: block;
+  padding: 0 10px 7px;
+  color: rgba(255,255,255,.38);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.sidebar__nav {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+}
+
+.sidebar__system-note {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 10px minmax(0,1fr);
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 12px 10px 4px;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+
+.sidebar__system-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #35d39a;
+  box-shadow: 0 0 0 4px rgba(53,211,154,.08);
+}
+
+.sidebar__system-note strong {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.sidebar__system-note span:last-child {
+  display: block;
+  margin-top: 2px;
+  color: rgba(255,255,255,.45);
+  font-size: 8.5px;
+}
+
+.sidebar__footer-slot {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding-top: 8px;
+}
+
+.sidebar__footer-slot .button {
+  width: 100%;
+}
+
+/* =========================================================
+   APP ICON / LOGO
+========================================================= */
+
+.app-logo {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.app-logo img {
+  display: block;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.app-logo__fallback {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app-logo__fallback-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--accent-400);
+  background: rgba(255,255,255,.08);
+}
+
+.app-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid rgba(23,59,115,.09);
+  border-radius: 11px;
+  color: var(--brand-700);
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(23,59,115,.07);
+}
+
+.app-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.app-icon__fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.app-icon--sm {
+  width: 36px;
+  height: 36px;
+  padding: 5px;
+}
+
+.app-icon--md {
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+}
+
+.app-icon--lg {
+  width: 56px;
+  height: 56px;
+  padding: 8px;
+}
+
+/* =========================================================
+   PAGE WIDTH
+========================================================= */
+
+.page {
+  width: min(calc(100% - 44px), var(--content-max));
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 22px 0 48px;
+}
+
+.mobile-nav {
+  display: none;
+}
+
+/* Standalone operator shell uses the same fixed account topbar. */
+.operator-page {
+  --sidebar-w: 0px;
+  position: relative;
+  min-height: 100dvh;
+  padding-top: calc(var(--topbar-top) + var(--topbar-height) + var(--topbar-gap));
+  overflow-x: clip;
+}
+
+.operator-page .app-topbar {
+  left: 14px;
+}
+
+@media (max-height: 760px) and (min-width: 1181px) {
+  .sidebar {
+    padding: 10px;
+  }
+
+  .sidebar__brand {
+    min-height: 56px;
+    padding: 5px 8px 10px;
+  }
+
+  .sidebar__brand .app-logo img {
+    width: 138px;
+    max-height: 42px;
+  }
+
+  .sidebar__navigation-area {
+    padding-top: 8px;
+  }
+
+  .sidebar__section + .sidebar__section {
+    margin-top: 12px;
+  }
+
+  .sidebar__system-note {
+    padding-top: 8px;
+  }
+}

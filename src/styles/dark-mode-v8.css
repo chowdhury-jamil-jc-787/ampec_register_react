@@ -1,0 +1,132 @@
+/* =========================================================
+   AMPEC REGISTER - DARK MODE V8 FINAL CONTRAST PASS
+========================================================= */
+
+[data-theme='dark'] .sidebar__brand {
+  justify-content: center;
+}
+
+[data-theme='dark'] .sidebar__brand .app-logo {
+  width: min(100%, 178px);
+  margin-inline: auto;
+  justify-content: center;
+  padding: 7px 9px;
+  border-color: rgba(255,255,255,.12);
+  background: rgba(255,255,255,.98) !important;
+}
+
+[data-theme='dark'] .sidebar__brand .app-logo img {
+  margin-inline: auto;
+  object-position: center center !important;
+  filter: none !important;
+}
+
+/* Keep initials strongly visible instead of inheriting lightened brand tokens. */
+[data-theme='dark'] .user-avatar,
+[data-theme='dark'] .account-menu__trigger .user-avatar,
+[data-theme='dark'] .account-menu__header .user-avatar,
+[data-theme='dark'] .profile-hero .user-avatar {
+  color: #fff !important;
+  border-color: rgba(162,197,245,.36) !important;
+  background:
+    linear-gradient(145deg, #3c78cd 0%, #1d579d 48%, #0b2e5d 100%) !important;
+  box-shadow:
+    0 9px 24px rgba(0,0,0,.34),
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 0 0 1px rgba(255,255,255,.05) !important;
+}
+
+[data-theme='dark'] .user-avatar__initials,
+[data-theme='dark'] .account-menu__trigger .user-avatar__initials,
+[data-theme='dark'] .account-menu__header .user-avatar__initials {
+  color: #fff !important;
+  text-shadow: 0 1px 3px rgba(0,0,0,.34);
+}
+
+[data-theme='dark'] .user-avatar::after {
+  background: rgba(255,255,255,.12);
+}
+
+/* Correct primary/dark button contrast. Dark tokens intentionally make
+   brand text light, so backgrounds must use explicit deep surfaces. */
+[data-theme='dark'] .button--primary {
+  color: #fff !important;
+  border-color: rgba(111,160,232,.28) !important;
+  background: linear-gradient(135deg, #215fa9, #17477f) !important;
+  box-shadow: 0 10px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+
+[data-theme='dark'] .button--primary:hover {
+  background: linear-gradient(135deg, #2a70c3, #1a528f) !important;
+}
+
+[data-theme='dark'] .button--dark {
+  color: #fff !important;
+  border-color: rgba(128,171,235,.28) !important;
+  background: linear-gradient(135deg, #183e6d, #0b2749) !important;
+  box-shadow: 0 10px 24px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+
+[data-theme='dark'] .button--dark:hover {
+  background: linear-gradient(135deg, #21558f, #10325a) !important;
+}
+
+[data-theme='dark'] .button--dangerSoft {
+  color: #ff9db0 !important;
+  border-color: rgba(244,118,145,.18) !important;
+  background: rgba(217,67,95,.13) !important;
+}
+
+[data-theme='dark'] .icon-button {
+  color: #dceaff !important;
+  border-color: rgba(127,168,229,.18) !important;
+  background: #132a47 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+[data-theme='dark'] .icon-button:hover,
+[data-theme='dark'] .icon-button:focus-visible {
+  color: #fff !important;
+  border-color: rgba(139,182,244,.34) !important;
+  background: #1a3b63 !important;
+  box-shadow: 0 9px 20px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.04) !important;
+}
+
+[data-theme='dark'] .icon-button--danger {
+  color: #ff9db0 !important;
+  border-color: rgba(244,118,145,.18) !important;
+  background: rgba(156,42,66,.22) !important;
+}
+
+[data-theme='dark'] .icon-button--danger:hover {
+  color: #ffd5de !important;
+  border-color: rgba(255,144,168,.3) !important;
+  background: rgba(184,51,79,.34) !important;
+}
+
+[data-theme='dark'] .ui-tooltip {
+  color: #fff;
+  border-color: rgba(166,198,242,.2);
+  background: rgba(4,13,27,.985);
+  box-shadow: 0 14px 32px rgba(0,0,0,.42);
+}
+
+[data-theme='dark'] .responsive-data__action-cell .icon-button,
+[data-theme='dark'] .data-card__field--actions .icon-button {
+  color: #dceaff !important;
+}
+
+[data-theme='dark'] .profile-hero__actions .button--soft {
+  color: #eaf2ff !important;
+  border-color: rgba(128,171,235,.2) !important;
+  background: #142b49 !important;
+}
+
+[data-theme='dark'] .profile-hero__actions .button--soft:hover {
+  color: #fff !important;
+  background: #1b3c63 !important;
+}
+
+[data-theme='dark'] .responsive-data__table-wrap::after {
+  background: linear-gradient(90deg, transparent, rgba(111,159,229,.32), rgba(255,212,0,.25), transparent);
+}
