@@ -1,6 +1,7 @@
+import { useReducedMotionPreference as useReducedMotion } from '../../hooks/useMotionPreferences';
 import { useState } from 'react';
 import { LayoutDashboard } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import icon from '../../assets/images/icon.png';
 
 export function AppIcon({ size = 'md', className = '', animated = true }) {

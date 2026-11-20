@@ -1,5 +1,6 @@
+import { useReducedMotionPreference as useReducedMotion } from '../../hooks/useMotionPreferences';
 import { useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
+
 
 export function CountUpNumber({ value, duration = 620 }) {
   const reduceMotion = useReducedMotion();

@@ -1,0 +1,72 @@
+/* Role Permission Management — isolated from the rest of the application. */
+.role-permissions-page{--perm-accent:var(--brand-600);min-width:0}
+.permission-overview{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,0.9fr);gap:16px;margin:0 0 22px;min-width:0}
+.permission-role-picker,.permission-summary,.permission-module,.permission-save-bar{background:var(--surface-solid);border:1px solid var(--line-strong);border-radius:var(--radius-lg);box-shadow:var(--shadow-xs)}
+.permission-role-picker{display:flex;gap:18px;align-items:center;padding:22px}
+.permission-role-picker__icon,.permission-summary__icon,.permission-module__icon{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--brand-600);background:rgba(58,115,200,.10);border-radius:14px}
+.permission-role-picker__icon{width:50px;height:50px}
+.permission-role-picker__control{flex:1;min-width:0}
+.permission-role-picker__control .field{max-width:380px}
+.permission-role-picker__control p{color:var(--ink-500);margin:9px 0 0;font-size:.82rem;line-height:1.5}
+.permission-role-picker__control p strong{color:var(--ink-800)}
+.permission-summary{display:flex;align-items:center;gap:16px;padding:22px;min-width:0}
+.permission-summary__icon{width:46px;height:46px}
+.permission-summary>div{min-width:0;flex:1}
+.permission-summary>div span{display:block;color:var(--ink-500);font-size:.78rem}
+.permission-summary>div strong{display:block;margin-top:4px;font-size:1.6rem;color:var(--ink-950);font-variant-numeric:tabular-nums}
+.permission-status{white-space:nowrap;border-radius:40px;padding:6px 11px;color:var(--green-500);background:rgba(28,172,120,.10);font-size:.73rem;font-weight:700}
+.permission-status.is-read-only{color:var(--ink-600);background:var(--surface-soft)}
+.permission-notice{display:flex;align-items:center;gap:10px;padding:13px 16px;margin:0 0 20px;border:1px solid var(--line-strong);border-radius:14px;background:var(--surface-soft);font-size:.86rem;color:var(--ink-700)}
+.permission-notice svg{flex:none;color:var(--brand-600)}
+.permission-grid-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 15px}
+.permission-grid-header>div{display:flex;align-items:center;gap:10px;min-width:0}
+.permission-grid-header svg{color:var(--brand-600);flex:none}
+.permission-grid-header h2{font-size:1.08rem;margin:0;color:var(--ink-900)}
+.permission-grid-header span{font-size:.78rem;color:var(--ink-500)}
+.permission-link{background:transparent;border:0;color:var(--brand-600);display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:.8rem;font-weight:700;padding:6px}
+.permission-link:disabled{opacity:.45;cursor:not-allowed}
+.permission-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
+.permission-module{min-width:0;overflow:hidden;transition:transform 180ms var(--ease),box-shadow 180ms var(--ease),border-color 180ms var(--ease)}
+.permission-module:hover{border-color:var(--line-strong);box-shadow:var(--shadow-sm);transform:translateY(-2px)}
+.permission-module__head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);background:var(--surface-soft)}
+.permission-module__head>div{display:flex;align-items:center;gap:10px;min-width:0}
+.permission-module__icon{width:32px;height:32px;border-radius:10px}
+.permission-module h3{font-size:.95rem;line-height:1.2;color:var(--ink-900);margin:0}
+.permission-module__count{font-size:.74rem;font-weight:700;color:var(--ink-600);background:var(--surface-solid);border:1px solid var(--line);padding:5px 9px;border-radius:20px;font-variant-numeric:tabular-nums}
+.permission-module__body{padding:7px 12px 12px;display:grid;gap:2px}
+.permission-item{position:relative;display:flex;gap:12px;align-items:flex-start;padding:11px 8px;border:1px solid transparent;border-radius:12px;cursor:pointer;min-width:0;transition:background 150ms,border-color 150ms}
+.permission-item:hover:not(.is-read-only){background:var(--surface-soft);border-color:var(--line)}
+.permission-item.is-read-only{cursor:default}
+.permission-item input{position:absolute;opacity:0;width:24px;height:24px;top:9px;left:6px}
+.permission-item input:focus-visible+.permission-item__box{outline:3px solid var(--sky-500);outline-offset:3px}
+.permission-item__box{display:flex;align-items:center;justify-content:center;margin-top:2px;width:21px;height:21px;border:1.5px solid var(--line-strong);border-radius:7px;flex:none;color:white;background:var(--surface-solid);transition:background 150ms,border-color 150ms,transform 150ms}
+.permission-item.is-checked .permission-item__box{background:var(--brand-600);border-color:var(--brand-600)}
+.permission-item:not(.is-read-only):active .permission-item__box{transform:scale(.92)}
+.permission-item__details{display:grid;gap:3px;min-width:0}
+.permission-item__details strong{color:var(--ink-900);font-size:.83rem;line-height:1.3}
+.permission-item__details code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.72rem;color:var(--brand-600);overflow-wrap:anywhere}
+.permission-item__details small{font-size:.73rem;color:var(--ink-500);line-height:1.4}
+.permission-save-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;margin-top:24px;min-width:0}
+.permission-save-bar__message{display:flex;gap:9px;align-items:center;color:var(--ink-600);font-size:.84rem;font-weight:600;min-width:0}
+.permission-save-bar__message svg{flex:none;color:var(--brand-600)}
+.permission-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.permission-error{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:23px;background:var(--surface-solid);border:1px solid var(--line-strong);border-radius:var(--radius-lg);margin:18px 0;color:var(--ink-800)}
+.permission-error>svg{color:var(--red-500);flex:none}
+.permission-error>div,.permission-error>p{min-width:0;flex:1}
+.permission-error p{margin:3px 0;color:var(--ink-600);line-height:1.5}
+.permission-module--skeleton{padding:22px;min-height:230px;display:flex;flex-direction:column;gap:20px}
+.permission-module--skeleton .skeleton-line{height:16px}
+@media(max-width:900px){.permission-overview{grid-template-columns:1fr}.permission-module-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.permission-role-picker,.permission-summary{padding:16px;gap:12px}.permission-role-picker__icon,.permission-summary__icon{width:42px;height:42px}.permission-summary>div strong{font-size:1.3rem}.permission-status{font-size:.67rem;padding:5px 8px}.permission-save-bar{flex-direction:column;align-items:stretch}.permission-actions{display:grid;grid-template-columns:1fr 1fr}.permission-actions .button{min-width:0;justify-content:center}.permission-grid-header>div{flex-wrap:wrap}}
+@media(max-width:360px){.permission-role-picker__icon{display:none}.permission-actions{grid-template-columns:1fr}.permission-role-picker,.permission-summary{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.permission-module,.permission-item,.permission-item__box{transition:none!important}.permission-module:hover{transform:none}}
+/* Works with the application's existing dark-theme variables without changing other pages. */
+[data-theme="dark"] .permission-role-picker,[data-theme="dark"] .permission-summary,[data-theme="dark"] .permission-module,[data-theme="dark"] .permission-save-bar,[data-theme="dark"] .permission-error{background:var(--surface-solid);border-color:var(--line-strong)}
+/* All permitted mobile destinations remain reachable even when there are more than six. */
+.mobile-nav__more-wrap{position:relative;min-width:0}
+.mobile-nav__more-toggle{width:100%;height:100%;border:0;background:transparent;font:inherit;cursor:pointer}
+.mobile-nav__more-menu{position:absolute;right:0;bottom:calc(100% + 16px);width:min(250px,calc(100vw - 30px));padding:8px;background:var(--surface-solid);border:1px solid var(--line-strong);border-radius:16px;box-shadow:var(--shadow-lg);display:grid;gap:3px;animation:permission-pop 180ms var(--ease)}
+.mobile-nav__more-link{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border-radius:10px;color:var(--ink-800);font-size:.82rem;font-weight:650;transition:background 160ms,color 160ms}
+.mobile-nav__more-link:hover,.mobile-nav__more-link.is-active{background:var(--surface-soft);color:var(--brand-600)}
+@keyframes permission-pop{from{transform:translateY(6px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.mobile-nav__more-menu{animation:none}}

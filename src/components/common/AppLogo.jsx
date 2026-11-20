@@ -1,6 +1,7 @@
+import { useReducedMotionPreference as useReducedMotion } from '../../hooks/useMotionPreferences';
 import { useState } from 'react';
 import { BadgeCheck } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import logo from '../../assets/images/ampec_logo.png';
 
 export function AppLogo({ compact = false, animated = true }) {

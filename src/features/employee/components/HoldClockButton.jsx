@@ -1,79 +1,91 @@
-import { useEffect, useRef, useState } from 'react';
-import { Clock3, LoaderCircle, MapPin } from 'lucide-react';
-import { motion } from 'motion/react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { LogIn, LogOut } from 'lucide-react';
+import { LoadingMark } from '../../../components/common/BrandLoader';
 import { attendanceApi } from '../../../api/attendanceApi';
 import { HOLD_TO_CLOCK_MS } from '../../../config/apiConfig';
 import { getCurrentLocation } from '../../../hooks/useGeolocation';
 import { useToast } from '../../../hooks/useToast';
+import { attendanceActionLock } from '../../../utils/attendanceActionLock';
+import { createHoldController } from '../../../utils/holdController';
 
-export function HoldClockButton({ checkedIn, onChanged, compact = false }) {
+export function HoldClockButton({ checkedIn, onChanged, compact = false, disabled = false }) {
   const { showToast } = useToast();
   const [holding, setHolding] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const timerRef = useRef(null);
-  const frameRef = useRef(null);
-  const startRef = useRef(0);
+  const busyRef = useRef(false);
+  const sharedBusy = useSyncExternalStore(attendanceActionLock.subscribe, attendanceActionLock.getSnapshot, attendanceActionLock.getSnapshot);
+  const displayBusy = busy || sharedBusy;
+  const mounted = useRef(true);
+  const actionRef = useRef(null);
+  const controller = useRef(null);
+  const hintId = useId();
+  if (!controller.current) controller.current = createHoldController({ duration: HOLD_TO_CLOCK_MS, onComplete: () => actionRef.current?.() });
 
-  function stopHold() {
-    window.clearTimeout(timerRef.current);
-    cancelAnimationFrame(frameRef.current);
-    setHolding(false);
-    setProgress(0);
-  }
-
-  async function submit() {
-    stopHold();
-    setBusy(true);
+  const cancel = useCallback(() => {
+    controller.current.cancel();
+    if (mounted.current) setHolding(false);
+  }, []);
+  actionRef.current = async () => {
+    if (busyRef.current || disabled || !attendanceActionLock.acquire()) { cancel(); return; }
+    busyRef.current = true;
+    setHolding(false); setBusy(true);
     try {
+      // Never reuse the map's old reading for a clock action.
       const location = await getCurrentLocation();
-      const response = checkedIn
-        ? await attendanceApi.checkOut(location)
-        : await attendanceApi.checkIn(location);
-      onChanged?.(!checkedIn, response.message);
+      if (!mounted.current) return;
+      const response = checkedIn ? await attendanceApi.checkOut(location) : await attendanceApi.checkIn(location);
+      if (mounted.current) onChanged?.(!checkedIn, response.message);
     } catch (error) {
-      showToast(error.message || 'Attendance action failed.', { type: 'error', title: 'Unable to continue' });
+      if (mounted.current) showToast(error.message || 'Attendance action failed.', { type: 'error', title: 'Unable to continue' });
     } finally {
-      setBusy(false);
+      busyRef.current = false;
+      attendanceActionLock.release();
+      if (mounted.current) setBusy(false);
+    }
+  };
+  useEffect(() => {
+    mounted.current = true;
+    const pause = () => { if (document.hidden) cancel(); };
+    window.addEventListener('blur', cancel);
+    document.addEventListener('visibilitychange', pause);
+    return () => {
+      mounted.current = false; controller.current.cancel();
+      window.removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', pause);
+    };
+  }, [cancel]);
+  useEffect(() => { cancel(); }, [checkedIn, disabled, sharedBusy, cancel]);
+
+  function start(event) {
+    if (disabled || sharedBusy || busyRef.current || (event.button != null && event.button !== 0)) return;
+    if (controller.current.start()) {
+      if (typeof event.pointerId === 'number') event.currentTarget.setPointerCapture?.(event.pointerId);
+      setHolding(true);
     }
   }
-
-  function animateProgress() {
-    const elapsed = performance.now() - startRef.current;
-    setProgress(Math.min(1, elapsed / HOLD_TO_CLOCK_MS));
-    if (elapsed < HOLD_TO_CLOCK_MS) frameRef.current = requestAnimationFrame(animateProgress);
-  }
-
-  function startHold(event) {
-    if (busy) return;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    setHolding(true);
-    startRef.current = performance.now();
-    frameRef.current = requestAnimationFrame(animateProgress);
-    timerRef.current = window.setTimeout(submit, HOLD_TO_CLOCK_MS);
-  }
-
-  useEffect(() => () => stopHold(), []);
-
-  return (
-    <motion.button
-      type="button"
-      className={`hold-clock ${checkedIn ? 'is-clocked-in' : ''} ${compact ? 'hold-clock--compact' : ''}`}
-      style={{ '--hold-progress': `${progress * 360}deg` }}
-      onPointerDown={startHold}
-      onPointerUp={stopHold}
-      onPointerCancel={stopHold}
-      onPointerLeave={() => holding && stopHold()}
-      disabled={busy}
-      whileHover={{ scale: 1.055, y: -3 }}
-      whileTap={{ scale: 0.96 }}
-      aria-label={`Hold to ${checkedIn ? 'clock out' : 'clock in'}`}
-    >
-      <span className="hold-clock__ring" />
-      <span className="hold-clock__inner">
-        {busy ? <LoaderCircle className="spin" size={compact ? 21 : 30} /> : checkedIn ? <Clock3 size={compact ? 21 : 30} /> : <MapPin size={compact ? 21 : 30} />}
-      </span>
-      {!compact && <span className="hold-clock__label">{holding ? 'Keep holding…' : `Hold to ${checkedIn ? 'Clock Out' : 'Clock In'}`}</span>}
-    </motion.button>
-  );
+  const title = checkedIn ? 'Clock out' : 'Clock in';
+  const Icon = checkedIn ? LogOut : LogIn;
+  return <div className={`clock-control ${compact ? 'clock-control--compact' : ''}`}>
+    <button type="button" className={`hold-action ${checkedIn ? 'is-clocked-in' : ''} ${holding ? 'is-holding' : ''}`}
+      style={{ '--hold-duration': `${HOLD_TO_CLOCK_MS}ms` }}
+      disabled={disabled || displayBusy} aria-busy={displayBusy} aria-label={`Hold to ${title.toLowerCase()}`} aria-describedby={hintId}
+      onPointerDown={start} onPointerUp={cancel} onPointerCancel={cancel} onLostPointerCapture={cancel}
+      onPointerMove={(event) => {
+        if (!controller.current.holding) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) cancel();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); if (!event.repeat) start(event); }
+        if (event.key === 'Escape') cancel();
+      }}
+      onKeyUp={(event) => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); cancel(); } }}
+      onBlur={cancel}>
+      <span className="hold-action__progress" aria-hidden="true" />
+      <span className="hold-action__icon" aria-hidden="true">{displayBusy ? <LoadingMark size={20} /> : <Icon size={20} />}</span>
+      {!compact && <span className="hold-action__text">{displayBusy ? 'Confirming...' : holding ? 'Keep holding...' : `Hold to ${title.toLowerCase()}`}</span>}
+    </button>
+    <span id={hintId} className={compact ? 'sr-only' : 'clock-control__hint'}>
+      {displayBusy ? 'Getting a fresh location and saving attendance.' : `Hold for ${HOLD_TO_CLOCK_MS / 1000} seconds. Release to cancel.`}
+    </span>
+  </div>;
 }

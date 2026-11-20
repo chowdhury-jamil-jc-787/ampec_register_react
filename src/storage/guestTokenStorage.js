@@ -1,16 +1,9 @@
-const GUEST_TOKEN_KEY = 'ampec_guest_token';
-
+import { readStored, writeStored, removeStored } from './browserStorage.js';
+const KEY = 'ampec_guest_token';
+let memory = '';
 export const guestTokenStorage = {
-  get() {
-    return window.sessionStorage.getItem(GUEST_TOKEN_KEY) || '';
-  },
-  save(token) {
-    window.sessionStorage.setItem(GUEST_TOKEN_KEY, token || '');
-  },
-  clear() {
-    window.sessionStorage.removeItem(GUEST_TOKEN_KEY);
-  },
-  hasToken() {
-    return Boolean(this.get());
-  },
+  get() { return readStored('sessionStorage', KEY) || memory; },
+  save(token) { memory = typeof token === 'string' ? token : ''; return writeStored('sessionStorage', KEY, memory); },
+  clear() { memory = ''; removeStored('sessionStorage', KEY); },
+  hasToken() { return Boolean(this.get()); },
 };

@@ -1,3 +1,4 @@
+import { BrandLoader } from '../../../components/common/BrandLoader';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, Clock3, LocateFixed, LogIn, LogOut, UserRound } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -64,7 +65,7 @@ export default function GuestVisitPage() {
     navigate('/login', { replace: true });
   }
 
-  if (loading) return <main className="guest-register-page"><AnimatedBackground /><div className="list-loading">Restoring guest visit…</div></main>;
+  if (loading) return <main className="guest-register-page"><AnimatedBackground /><BrandLoader label="Restoring guest visit..." /></main>;
 
   return (
     <PageTransition className="guest-visit-page page">

@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotionPreference as useReducedMotion } from '../../hooks/useMotionPreferences';
+import { motion } from 'motion/react';
 import { initials } from '../../utils/formatters';
 
 export function UserAvatar({

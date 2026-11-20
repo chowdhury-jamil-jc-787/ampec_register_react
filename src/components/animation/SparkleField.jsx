@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotionPreference as useReducedMotion } from '../../hooks/useMotionPreferences';
+import { motion } from 'motion/react';
 
 function seeded(index, offset = 0) {
   const x = Math.sin((index + 1) * 97.31 + offset) * 43758.5453;

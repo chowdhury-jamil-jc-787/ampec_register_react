@@ -1,80 +1,63 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { floatingPosition, browserViewport } from '../../utils/floatingPosition';
 
-export function IconButton({
-  children,
-  label,
-  className = '',
-  tooltipPlacement = 'top',
-  disabled = false,
-  ...props
-}) {
-  const reduceMotion = useReducedMotion();
+export function IconButton({ children, label, className = '', tooltipPlacement = 'top', disabled = false,
+  onMouseEnter, onMouseLeave, onFocus, onBlur, onPointerDown, ...props }) {
   const buttonRef = useRef(null);
-  const hideTimerRef = useRef(null);
-  const [tooltip, setTooltip] = useState(null);
-
-  useEffect(() => () => {
-    if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
-  }, []);
-
-  function showTooltip() {
-    if (!label || disabled || !buttonRef.current || typeof window === 'undefined') return;
-
-    const rect = buttonRef.current.getBoundingClientRect();
-    const isBottom = tooltipPlacement === 'bottom';
-
-    setTooltip({
-      x: rect.left + (rect.width / 2),
-      y: isBottom ? rect.bottom + 9 : rect.top - 9,
-      placement: isBottom ? 'bottom' : 'top',
-    });
-  }
-
-  function scheduleHide() {
-    if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = window.setTimeout(() => setTooltip(null), 70);
-  }
-
-  return (
-    <>
-      <motion.button
-        ref={buttonRef}
-        type="button"
-        className={`icon-button ${className}`}
-        aria-label={label}
-        disabled={disabled}
-        onMouseEnter={showTooltip}
-        onMouseLeave={scheduleHide}
-        onFocus={showTooltip}
-        onBlur={scheduleHide}
-        whileHover={!disabled && !reduceMotion ? { y: -1, scale: 1.045 } : undefined}
-        whileTap={!disabled && !reduceMotion ? { scale: 0.95 } : undefined}
-        transition={{ duration: reduceMotion ? 0 : 0.14, ease: [0.2, 0.8, 0.2, 1] }}
-        {...props}
-      >
-        {children}
-      </motion.button>
-
-      {typeof document !== 'undefined' && createPortal(
-        <AnimatePresence>
-          {tooltip && (
-            <motion.div
-              className={`ui-tooltip ui-tooltip--${tooltip.placement}`}
-              role="tooltip"
-              style={{ left: tooltip.x, top: tooltip.y }}
-              initial={reduceMotion ? false : { opacity: 0, y: tooltip.placement === 'top' ? 3 : -3, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduceMotion ? undefined : { opacity: 0, y: tooltip.placement === 'top' ? 2 : -2, scale: 0.98 }}
-              transition={{ duration: reduceMotion ? 0 : 0.14, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {label}
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body,
-      )}
-    </>
-  );
+  const tooltipRef = useRef(null);
+  const showTimer = useRef(null);
+  const hideTimer = useRef(null);
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState(null);
+  const cancelTimers = useCallback(() => { clearTimeout(showTimer.current); clearTimeout(hideTimer.current); }, []);
+  const close = useCallback(() => { cancelTimers(); setOpen(false); setPosition(null); }, [cancelTimers]);
+  useEffect(() => () => cancelTimers(), [cancelTimers]);
+  useEffect(() => { if (disabled) close(); }, [disabled, close]);
+  const show = () => {
+    if (!label || disabled || !window.matchMedia('(hover: hover)').matches) return;
+    cancelTimers();
+    showTimer.current = setTimeout(() => setOpen(true), 380);
+  };
+  const hideSoon = () => { cancelTimers(); hideTimer.current = setTimeout(close, 110); };
+  useLayoutEffect(() => {
+    if (!open || !buttonRef.current || !tooltipRef.current) return;
+    const anchor = buttonRef.current.getBoundingClientRect();
+    const size = tooltipRef.current.getBoundingClientRect();
+    setPosition(floatingPosition(anchor, size, browserViewport(), { placement: tooltipPlacement }));
+  }, [open, label, tooltipPlacement]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const key = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); }
+    };
+    document.addEventListener('keydown', key, true);
+    window.addEventListener('scroll', close, { capture: true, passive: true });
+    window.addEventListener('resize', close);
+    return () => { document.removeEventListener('keydown', key, true);
+      window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); };
+  }, [open, close]);
+  return <>
+    <button ref={buttonRef} type="button" {...props} className={`icon-button ${className}`} aria-label={label}
+      aria-describedby={open ? id : props['aria-describedby']} disabled={disabled}
+      onMouseEnter={(event) => { show(); onMouseEnter?.(event); }}
+      onMouseLeave={(event) => { hideSoon(); onMouseLeave?.(event); }}
+      onFocus={(event) => {
+        if (event.currentTarget.matches(':focus-visible') && label && !disabled) {
+          cancelTimers(); showTimer.current = setTimeout(() => setOpen(true), 380);
+        }
+        onFocus?.(event);
+      }}
+      onBlur={(event) => { close(); onBlur?.(event); }}
+      onPointerDown={(event) => { close(); onPointerDown?.(event); }}>
+      {children}
+    </button>
+    {open && typeof document !== 'undefined' && createPortal(
+      <div ref={tooltipRef} id={id} className="ui-tooltip" role="tooltip" data-placement={position?.placement || tooltipPlacement}
+        style={{ left: position?.left ?? 0, top: position?.top ?? 0, visibility: position ? 'visible' : 'hidden' }}
+        onMouseEnter={cancelTimers} onMouseLeave={hideSoon}>
+        <span className="ui-tooltip__surface">{label}</span>
+      </div>, document.body)}
+  </>;
 }

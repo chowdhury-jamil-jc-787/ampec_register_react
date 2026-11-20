@@ -1,5 +1,8 @@
+import { useResponsiveTable } from '../../hooks/useResponsiveTable';
+import { BrandLoader } from './BrandLoader';
+import { useReducedMotionPreference as useReducedMotion } from '../../hooks/useMotionPreferences';
 import { AlertCircle, RefreshCw } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { EmptyState } from './EmptyState';
 import { Button } from './Button';
 
@@ -7,9 +10,10 @@ function isActionColumn(column) {
   return column?.key === 'actions' || column?.key === 'action';
 }
 
-function TableSkeleton({ columns = 5, rows = 6 }) {
+function TableSkeleton({ columns = 5, rows = 6, tableRef }) {
   return (
-    <div className="responsive-data responsive-data--loading" aria-label="Loading records">
+    <div ref={tableRef} className="responsive-data responsive-data--loading" aria-label="Loading records" aria-busy="true">
+      <BrandLoader compact label="Loading records" />
       <div className="responsive-data__table-wrap">
         <table className="responsive-data__table">
           <thead>
@@ -74,9 +78,10 @@ export function ResponsiveDataTable({
   rowClassName,
 }) {
   const reduceMotion = useReducedMotion();
+  const tableRef = useResponsiveTable(columns.length);
 
   if (loading && rows.length === 0) {
-    return <TableSkeleton columns={columns.length} />;
+    return <TableSkeleton columns={columns.length} tableRef={tableRef} />;
   }
 
   if (error && rows.length === 0) {
@@ -95,13 +100,15 @@ export function ResponsiveDataTable({
   ].filter(Boolean).join(' ');
 
   return (
-    <div className={rootClassName}>
+    <div className={rootClassName} ref={tableRef}>
+      {error && <TableError message={error} onRetry={onRetry} />}
       <div className="responsive-data__table-wrap">
         <table className="responsive-data__table">
           <thead>
             <tr>
               {columns.map((column) => (
                 <th
+                  scope="col"
                   key={column.key}
                   className={[
                     column.headerClassName || '',
@@ -129,6 +136,12 @@ export function ResponsiveDataTable({
                     delay: reduceMotion ? 0 : Math.min(rowIndex * 0.018, 0.18),
                     ease: [0.22, 1, 0.36, 1],
                   }}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={onRowClick ? (event) => {
+                    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                      event.preventDefault(); onRowClick(row, rowIndex);
+                    }
+                  } : undefined}
                   onClick={onRowClick ? () => onRowClick(row, rowIndex) : undefined}
                 >
                   {columns.map((column) => (
@@ -165,7 +178,13 @@ export function ResponsiveDataTable({
                 delay: reduceMotion ? 0 : Math.min(rowIndex * 0.02, 0.18),
                 ease: [0.22, 1, 0.36, 1],
               }}
-              onClick={onRowClick ? () => onRowClick(row, rowIndex) : undefined}
+              tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={onRowClick ? (event) => {
+                    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                      event.preventDefault(); onRowClick(row, rowIndex);
+                    }
+                  } : undefined}
+                  onClick={onRowClick ? () => onRowClick(row, rowIndex) : undefined}
             >
               {columns.map((column) => (
                 <div
@@ -186,8 +205,7 @@ export function ResponsiveDataTable({
 
       {loading && rows.length > 0 && (
         <div className="responsive-data__append-loading" aria-live="polite">
-          <span className="loading-mini-dot" />
-          <span>Loading more records…</span>
+          <BrandLoader compact label="Loading more records..." />
         </div>
       )}
     </div>

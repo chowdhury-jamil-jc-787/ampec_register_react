@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { floatingPosition } from '../src/utils/floatingPosition.js';
+const viewport={width:390,height:844};
+test('Tooltip is separated from a control when there is room above',()=>{const p=floatingPosition({top:100,bottom:140,left:200,width:40},{width:70,height:30},viewport);assert.equal(p.top,60);assert.equal(p.left,185);assert.equal(p.placement,'top');});
+test('Tooltip flips below a control at the top viewport edge',()=>{const p=floatingPosition({top:4,bottom:44,left:200,width:40},{width:70,height:30},viewport);assert.equal(p.top,54);assert.equal(p.placement,'bottom');});
+test('Tooltip is clamped away from the right edge',()=>{const p=floatingPosition({top:100,bottom:140,left:355,width:35},{width:100,height:30},viewport);assert.equal(p.left,280);});
+test('Tooltip is clamped away from the left edge',()=>{const p=floatingPosition({top:100,bottom:140,left:0,width:35},{width:100,height:30},viewport);assert.equal(p.left,10);});
+test('Dropdown near the bottom flips upward',()=>{const p=floatingPosition({top:740,bottom:780,left:20,width:350},{width:350,height:200},viewport,{placement:'bottom',align:'start'});assert.equal(p.placement,'top');assert.equal(p.top,530);});
+test('Dropdown preserves aligned field left position',()=>{const p=floatingPosition({top:100,bottom:144,left:25,width:300},{width:300,height:150},viewport,{placement:'bottom',align:'start'});assert.equal(p.left,25);});
+test('Floating panels respect zoomed visual viewport offsets',()=>{const p=floatingPosition({top:120,bottom:150,left:70,width:40},{width:120,height:50},{left:60,top:90,width:280,height:400});assert.ok(p.left>=70);assert.ok(p.top>=100);assert.ok(p.left+120<=330);});

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useReducedMotionPreference as useReducedMotion } from '../../../hooks/useMotionPreferences';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   CalendarDays,
   CheckCircle2,
@@ -13,10 +14,13 @@ import {
   Settings2,
   XCircle,
 } from 'lucide-react';
+import { InfiniteLoadTrigger } from '../../../components/common/InfiniteLoadTrigger';
+import { Button } from '../../../components/common/Button';
 import { MotionCard } from '../../../components/animation/MotionCard';
 import { IconButton } from '../../../components/common/IconButton';
 import { UserAvatar } from '../../../components/common/UserAvatar';
 import { todaySydneyISO } from '../../../utils/dateTime';
+import { useResponsiveTable } from '../../../hooks/useResponsiveTable';
 import { titleCase } from '../../../utils/formatters';
 
 function normaliseStatus(value) {
@@ -183,6 +187,8 @@ function RosterSkeleton() {
 export function WeeklyRoster({
   data,
   loading,
+  error = '',
+  onRetry,
   todayAttendance = [],
   onPrevious,
   onNext,
@@ -192,7 +198,16 @@ export function WeeklyRoster({
   onDeleteSchedule,
 }) {
   const operators = data?.operators || [];
+  const [renderLimit, setRenderLimit] = useState(20);
+  const [appending, startTransition] = useTransition();
+  useEffect(() => { setRenderLimit(20); }, [data]);
+  const visibleOperators = operators.slice(0, renderLimit);
+  const hasMore = renderLimit < operators.length;
+  function appendOperators() {
+    startTransition(() => setRenderLimit((current) => Math.min(current + 20, operators.length)));
+  }
   const headers = operators[0]?.days || data?.days || [];
+  const tableRef = useResponsiveTable(headers.length + 1);
   const today = todaySydneyISO();
   const attendanceMap = useMemo(() => buildAttendanceMap(todayAttendance), [todayAttendance]);
 
@@ -224,12 +239,16 @@ export function WeeklyRoster({
         <small>Use Manage to update a single day.</small>
       </div>
 
+      {error && <div className="data-error-state" role="alert">
+        <div><strong>Unable to load the weekly roster</strong><span>{error}</span></div>
+        {onRetry && <Button variant="soft" size="sm" onClick={onRetry}>Retry roster</Button>}
+      </div>}
       {loading ? (
         <RosterSkeleton />
       ) : operators.length === 0 ? (
         <div className="empty-inline">No roster data is available for this week.</div>
       ) : (
-        <div className="roster-table-shell">
+        <div className="roster-table-shell" ref={tableRef}>
           <div className="roster-scroll">
             <table className="roster-table roster-table--bordered">
               <thead>
@@ -246,7 +265,7 @@ export function WeeklyRoster({
                 </tr>
               </thead>
               <tbody>
-                {operators.map((operator, operatorIndex) => {
+                {visibleOperators.map((operator, operatorIndex) => {
                   const attendance = attendanceMap.get(String(operator?.user_id));
                   return (
                     <tr key={operator?.user_id || operatorIndex}>
@@ -280,6 +299,11 @@ export function WeeklyRoster({
           </div>
         </div>
       )}
+      {!loading && !error && operators.length > 0 && <InfiniteLoadTrigger
+        hasMore={hasMore} loading={appending} onLoadMore={appendOperators}
+        loadingLabel="Rendering more employees..."
+        endLabel={`All ${operators.length} employees shown for this week.`}
+      />}
     </MotionCard>
   );
 }

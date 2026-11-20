@@ -1,30 +1,40 @@
+import { lazy, Suspense } from 'react';
+import { LoadingScreen } from '../components/common/LoadingScreen';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { EmployeeLayout } from '../layouts/EmployeeLayout';
-import AuditPage from '../features/admin/pages/AuditPage';
-import DashboardPage from '../features/admin/pages/DashboardPage';
-import AdminAttendancePage from '../features/admin/pages/AdminAttendancePage';
-import AdminProfilePage from '../features/admin/pages/AdminProfilePage';
-import GuestsPage from '../features/admin/pages/GuestsPage';
-import LeaveManagementPage from '../features/admin/pages/LeaveManagementPage';
-import PeoplePage from '../features/admin/pages/PeoplePage';
-import LoginPage from '../features/auth/pages/LoginPage';
-import SplashPage from '../features/auth/pages/SplashPage';
-import AttendancePage from '../features/employee/pages/AttendancePage';
-import HistoryPage from '../features/employee/pages/HistoryPage';
-import ProfilePage from '../features/employee/pages/ProfilePage';
-import SettingsPage from '../features/employee/pages/SettingsPage';
-import GuestRegistrationPage from '../features/guest/pages/GuestRegistrationPage';
-import GuestVisitPage from '../features/guest/pages/GuestVisitPage';
-import OperatorDashboardPage from '../features/operator/pages/OperatorDashboardPage';
+const AccessDeniedPage = lazy(() => import('../features/admin/pages/AccessDeniedPage'));
+const AuditPage = lazy(() => import('../features/admin/pages/AuditPage'));
+const DashboardPage = lazy(() => import('../features/admin/pages/DashboardPage'));
+const AdminAttendancePage = lazy(() => import('../features/admin/pages/AdminAttendancePage'));
+const AdminProfilePage = lazy(() => import('../features/admin/pages/AdminProfilePage'));
+const GuestsPage = lazy(() => import('../features/admin/pages/GuestsPage'));
+const LeaveManagementPage = lazy(() => import('../features/admin/pages/LeaveManagementPage'));
+const PeoplePage = lazy(() => import('../features/admin/pages/PeoplePage'));
+const RolePermissionsPage = lazy(() => import('../features/admin/pages/RolePermissionsPage'));
+const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'));
+const SplashPage = lazy(() => import('../features/auth/pages/SplashPage'));
+const AttendancePage = lazy(() => import('../features/employee/pages/AttendancePage'));
+const HistoryPage = lazy(() => import('../features/employee/pages/HistoryPage'));
+const ProfilePage = lazy(() => import('../features/employee/pages/ProfilePage'));
+const SettingsPage = lazy(() => import('../features/employee/pages/SettingsPage'));
+const GuestRegistrationPage = lazy(() => import('../features/guest/pages/GuestRegistrationPage'));
+const GuestVisitPage = lazy(() => import('../features/guest/pages/GuestVisitPage'));
+const OperatorDashboardPage = lazy(() => import('../features/operator/pages/OperatorDashboardPage'));
 import { ProtectedRoute, PublicOnlyRoute, SelfClockRoute } from './RouteGuards';
+import { useAuth } from '../hooks/useAuth';
+import { firstAllowedAdminPath } from '../utils/permissions';
+
+function AdminIndexRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={firstAllowedAdminPath(user) || '/admin/profile'} replace />;
+}
 
 export function AppRouter() {
   return (
-    <Routes>
+    <Suspense fallback={<LoadingScreen />}><Routes>
       <Route path="/" element={<SplashPage />} />
-
       <Route element={<PublicOnlyRoute />}>
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
@@ -34,35 +44,32 @@ export function AppRouter() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
+        <Route path="/access-denied" element={<AccessDeniedPage />} />
         <Route path="/employee" element={<EmployeeLayout />}>
           <Route index element={<Navigate to="attendance" replace />} />
-          <Route element={<SelfClockRoute />}>
-            <Route path="attendance" element={<AttendancePage />} />
-          </Route>
+          <Route element={<SelfClockRoute />}><Route path="attendance" element={<AttendancePage />} /></Route>
           <Route path="history" element={<HistoryPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
-      </Route>
-
-      <Route element={<ProtectedRoute role="admin" />}>
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Navigate to="dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="attendance" element={<AdminAttendancePage />} />
+          <Route index element={<AdminIndexRedirect />} />
+          <Route element={<ProtectedRoute permission="dashboard.view" />}><Route path="dashboard" element={<DashboardPage />} /></Route>
+          <Route element={<ProtectedRoute permission="attendance.view" />}><Route path="attendance" element={<AdminAttendancePage />} /></Route>
+          <Route element={<ProtectedRoute permission="guests.view" />}><Route path="guests" element={<GuestsPage />} /></Route>
+          <Route element={<ProtectedRoute anyPermissions={['users.view','shifts.view','shift_assignments.view','shift_overrides.view']} />}>
+            <Route path="people" element={<PeoplePage />} />
+          </Route>
+          <Route element={<ProtectedRoute permission="leave.view" />}><Route path="leave" element={<LeaveManagementPage />} /></Route>
+          <Route element={<ProtectedRoute permission="permissions.view" />}><Route path="permissions" element={<RolePermissionsPage />} /></Route>
+          <Route element={<ProtectedRoute role="admin" />}><Route path="audit" element={<AuditPage />} /></Route>
           <Route path="profile" element={<AdminProfilePage />} />
-          <Route path="guests" element={<GuestsPage />} />
-          <Route path="people" element={<PeoplePage />} />
-          <Route path="leave" element={<LeaveManagementPage />} />
-          <Route path="audit" element={<AuditPage />} />
+        </Route>
+        <Route element={<ProtectedRoute role="operator" />}>
+          <Route path="/operator" element={<OperatorDashboardPage />} />
         </Route>
       </Route>
-
-      <Route element={<ProtectedRoute role="operator" />}>
-        <Route path="/operator" element={<OperatorDashboardPage />} />
-      </Route>
-
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    </Routes></Suspense>
   );
 }

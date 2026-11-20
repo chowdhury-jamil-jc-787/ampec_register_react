@@ -1,3 +1,5 @@
+import { usePageRequest } from '../../../hooks/usePageRequest';
+import { mergeUniqueRecords } from '../../../utils/pagedRecords';
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarRange, Clock3, Eye } from 'lucide-react';
 import { attendanceApi } from '../../../api/attendanceApi';
@@ -5,6 +7,7 @@ import { PageTransition } from '../../../components/animation/PageTransition';
 import { IconButton } from '../../../components/common/IconButton';
 import { InfoRow } from '../../../components/common/InfoRow';
 import { InfiniteLoadTrigger } from '../../../components/common/InfiniteLoadTrigger';
+import { BrandLoader } from '../../../components/common/BrandLoader';
 import { Modal } from '../../../components/common/Modal';
 import { PageHeader } from '../../../components/common/PageHeader';
 import { ResponsiveDataTable } from '../../../components/common/ResponsiveDataTable';
@@ -13,6 +16,7 @@ import { useToast } from '../../../hooks/useToast';
 import { formatSydneyDate, formatSydneyTime } from '../../../utils/dateTime';
 
 export default function HistoryPage() {
+  const pageRequests = usePageRequest();
   const { showToast } = useToast();
   const [items, setItems] = useState([]);
   const [nextBeforeDate, setNextBeforeDate] = useState(null);
@@ -25,6 +29,8 @@ export default function HistoryPage() {
 
   async function load(reset = true) {
     if (!reset && (moreLoading || !hasMore)) return;
+    const request = pageRequests.begin({ reset: reset, cursor: nextBeforeDate });
+    if (!request) return;
     reset ? setLoading(true) : setMoreLoading(true);
     setLoadError('');
 
@@ -33,15 +39,19 @@ export default function HistoryPage() {
         limit: 10,
         beforeDate: reset ? undefined : nextBeforeDate,
       });
-      setItems((current) => reset ? (data.items || []) : [...current, ...(data.items || [])]);
+      if (!pageRequests.isCurrent(request)) return;
+      setItems((current) => mergeUniqueRecords(reset ? [] : current, data.items || []));
       setNextBeforeDate(data.next_before_date || null);
-      setHasMore(Boolean(data.has_more));
+      setHasMore(pageRequests.commit(request, { nextCursor: data.next_before_date, hasMore: data.has_more }));
     } catch (error) {
+      if (!pageRequests.isCurrent(request)) return;
       setLoadError(error.message || 'Unable to load attendance history.');
       showToast(error.message, { type: 'error' });
     } finally {
-      setLoading(false);
-      setMoreLoading(false);
+      if (pageRequests.finish(request)) {
+        setLoading(false);
+        setMoreLoading(false);
+      }
     }
   }
 
@@ -96,7 +106,7 @@ export default function HistoryPage() {
         className="responsive-data--history"
       />
 
-      <InfiniteLoadTrigger
+      <InfiniteLoadTrigger error={loadError}
         hasMore={hasMore}
         loading={moreLoading}
         onLoadMore={() => load(false)}
@@ -110,7 +120,7 @@ export default function HistoryPage() {
         subtitle={detail ? `${detail.session_count} session(s) · ${detail.total_worked_display}` : 'Loading details…'}
         size="lg"
       >
-        {detailLoading ? <div className="list-loading">Loading session details…</div> : detail && (
+        {detailLoading ? <BrandLoader compact label="Loading session details..." /> : detail && (
           <>
             <div className="detail-summary-grid">
               <InfoRow label="Worked" value={detail.total_worked_display} icon={Clock3} />

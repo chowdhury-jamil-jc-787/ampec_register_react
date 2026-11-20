@@ -1,3 +1,5 @@
+import { usePageRequest } from '../../../hooks/usePageRequest';
+import { mergeUniqueRecords } from '../../../utils/pagedRecords';
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, BriefcaseBusiness, CalendarPlus, Eye, Mail, UserRound } from 'lucide-react';
 import { leaveApi } from '../../../api/leaveApi';
@@ -9,7 +11,6 @@ import { InfoRow } from '../../../components/common/InfoRow';
 import { IconButton } from '../../../components/common/IconButton';
 import { InfiniteLoadTrigger } from '../../../components/common/InfiniteLoadTrigger';
 import { Modal } from '../../../components/common/Modal';
-import { PageHeader } from '../../../components/common/PageHeader';
 import { ResponsiveDataTable } from '../../../components/common/ResponsiveDataTable';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { UserAvatar } from '../../../components/common/UserAvatar';
@@ -20,6 +21,7 @@ import { titleCase } from '../../../utils/formatters';
 import { LeaveRequestForm } from '../components/LeaveRequestForm';
 
 export default function ProfilePage() {
+  const pageRequests = usePageRequest();
   const { user, refreshUser } = useAuth();
   const { showToast } = useToast();
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -35,6 +37,8 @@ export default function ProfilePage() {
 
   async function loadLeave(reset = true) {
     if (!reset && (leaveMoreLoading || !leaveHasMore)) return;
+    const request = pageRequests.begin({ reset: reset, cursor: leaveCursor });
+    if (!request) return;
     reset ? setLeaveLoading(true) : setLeaveMoreLoading(true);
     setLeaveError('');
     try {
@@ -42,15 +46,19 @@ export default function ProfilePage() {
         limit: 30,
         cursorId: reset ? undefined : leaveCursor,
       });
-      setLeaveItems((items) => reset ? (data.items || []) : [...items, ...(data.items || [])]);
+      if (!pageRequests.isCurrent(request)) return;
+      setLeaveItems((current) => mergeUniqueRecords(reset ? [] : current, data.items || []));
       setLeaveCursor(data.next_cursor_id ?? null);
-      setLeaveHasMore(Boolean(data.has_more));
+      setLeaveHasMore(pageRequests.commit(request, { nextCursor: data.next_cursor_id, hasMore: data.has_more }));
     } catch (error) {
+      if (!pageRequests.isCurrent(request)) return;
       setLeaveError(error.message || 'Unable to load leave requests.');
       showToast(error.message, { type: 'error' });
     } finally {
-      setLeaveLoading(false);
-      setLeaveMoreLoading(false);
+      if (pageRequests.finish(request)) {
+        setLeaveLoading(false);
+        setLeaveMoreLoading(false);
+      }
     }
   }
 
@@ -102,13 +110,8 @@ export default function ProfilePage() {
   }
 
   return (
-    <PageTransition className="page">
-      <PageHeader
-        eyebrow="My account"
-        title="Profile & Leave"
-        subtitle="Your AMPEC profile and leave requests in one place."
-        actions={<Button icon={CalendarPlus} onClick={() => setLeaveOpen(true)}>Request Leave</Button>}
-      />
+    <PageTransition className="page employee-profile-page">
+
 
       <section className="profile-grid">
         <MotionCard className="profile-card">
@@ -119,6 +122,7 @@ export default function ProfilePage() {
               <p>@{user?.username}</p>
               <StatusBadge status={user?.is_active ? 'active' : 'inactive'}>{user?.is_active ? 'Active account' : 'Inactive'}</StatusBadge>
             </div>
+            <Button className="profile-card__request" icon={CalendarPlus} onClick={() => setLeaveOpen(true)}>Request Leave</Button>
           </div>
           <div className="profile-info-grid">
             <InfoRow icon={Badge} label="Employee No." value={user?.employee_no} />
@@ -154,7 +158,7 @@ export default function ProfilePage() {
           className="responsive-data--my-leave"
         />
 
-        <InfiniteLoadTrigger
+        <InfiniteLoadTrigger error={leaveError}
           hasMore={leaveHasMore}
           loading={leaveMoreLoading}
           onLoadMore={() => loadLeave(false)}
@@ -163,7 +167,7 @@ export default function ProfilePage() {
       </section>
 
       <Modal open={leaveOpen} onClose={() => setLeaveOpen(false)} title="New Leave Request" subtitle="Weekend dates are filtered by the backend." size="lg">
-        <LeaveRequestForm onCreated={(created) => { setLeaveItems((items) => [created, ...items]); setLeaveOpen(false); }} />
+        <LeaveRequestForm onCancel={() => setLeaveOpen(false)} onCreated={(created) => { setLeaveItems((items) => [created, ...items]); setLeaveOpen(false); }} />
       </Modal>
 
       <Modal

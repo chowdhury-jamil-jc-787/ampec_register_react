@@ -1,3 +1,5 @@
+import { usePageRequest } from '../../../hooks/usePageRequest';
+import { mergeUniqueRecords } from '../../../utils/pagedRecords';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Check, Download, Eye, FileBadge2, Search, X } from 'lucide-react';
 import { adminApi } from '../../../api/adminApi';
@@ -14,13 +16,19 @@ import { StatusBadge } from '../../../components/common/StatusBadge';
 import { TextArea } from '../../../components/common/TextArea';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { useToast } from '../../../hooks/useToast';
+import { useAuth } from '../../../hooks/useAuth';
+import { hasPermission } from '../../../utils/permissions';
 import { formatSydneyDate, formatSydneyDateTime } from '../../../utils/dateTime';
 import { titleCase } from '../../../utils/formatters';
 
 const FILTERS = ['pending', 'approved', 'rejected', 'cancelled', 'all'];
 
 export default function LeaveManagementPage() {
+  const pageRequests = usePageRequest();
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const canApprove = hasPermission(user, 'leave.approve');
+  const canReject = hasPermission(user, 'leave.reject');
   const [status, setStatus] = useState('pending');
   const [items, setItems] = useState([]);
   const [cursor, setCursor] = useState(null);
@@ -37,6 +45,8 @@ export default function LeaveManagementPage() {
 
   const load = useCallback(async ({ append = false } = {}) => {
     if (append && (moreLoading || !hasMore)) return;
+    const request = pageRequests.begin({ reset: !append, cursor: cursor });
+    if (!request) return;
     append ? setMoreLoading(true) : setLoading(true);
     setLoadError('');
 
@@ -46,15 +56,19 @@ export default function LeaveManagementPage() {
         limit: 30,
         cursorId: append ? cursor : undefined,
       });
-      setItems((current) => append ? [...current, ...(data.items || [])] : (data.items || []));
+      if (!pageRequests.isCurrent(request)) return;
+      setItems((current) => mergeUniqueRecords(!append ? [] : current, data.items || []));
       setCursor(data.next_cursor_id ?? null);
-      setHasMore(Boolean(data.has_more));
+      setHasMore(pageRequests.commit(request, { nextCursor: data.next_cursor_id, hasMore: data.has_more }));
     } catch (error) {
+      if (!pageRequests.isCurrent(request)) return;
       setLoadError(error.message || 'Unable to load leave requests.');
       showToast(error.message, { type: 'error' });
     } finally {
-      setLoading(false);
-      setMoreLoading(false);
+      if (pageRequests.finish(request)) {
+        setLoading(false);
+        setMoreLoading(false);
+      }
     }
   }, [status, cursor, moreLoading, hasMore, showToast]);
 
@@ -152,6 +166,7 @@ export default function LeaveManagementPage() {
   }
 
   async function submitDecision() {
+    if ((decision === 'approve' && !canApprove) || (decision === 'reject' && !canReject)) return;
     setBusy(true);
     try {
       if (decision === 'approve') await adminApi.approveLeave(selected.id, note.trim() || null);
@@ -207,7 +222,7 @@ export default function LeaveManagementPage() {
         className="responsive-data--leave"
       />
 
-      <InfiniteLoadTrigger
+      <InfiniteLoadTrigger error={loadError}
         hasMore={hasMore}
         loading={moreLoading}
         onLoadMore={() => load({ append: true })}
@@ -220,10 +235,10 @@ export default function LeaveManagementPage() {
         title="Leave Request"
         subtitle={selected ? `${selected.applicant?.full_name || selected.applicant?.username} · ${formatSydneyDate(selected.start_date)} to ${formatSydneyDate(selected.end_date)}` : ''}
         size="lg"
-        footer={selected?.status === 'pending' ? (
+        footer={selected?.status === 'pending' && (canReject || canApprove) ? (
           <>
-            <Button variant="dangerSoft" icon={X} onClick={() => { setDecision('reject'); setNote(''); }}>Reject</Button>
-            <Button icon={Check} onClick={() => { setDecision('approve'); setNote(''); }}>Approve</Button>
+            {canReject && <Button variant="dangerSoft" icon={X} onClick={() => { setDecision('reject'); setNote(''); }}>Reject</Button>}
+            {canApprove && <Button icon={Check} onClick={() => { setDecision('approve'); setNote(''); }}>Approve</Button>}
           </>
         ) : null}
       >
@@ -252,7 +267,7 @@ export default function LeaveManagementPage() {
       </Modal>
 
       <Modal
-        open={Boolean(decision)}
+        open={Boolean(decision) && (decision === 'approve' ? canApprove : canReject)}
         onClose={() => setDecision(null)}
         title={decision === 'approve' ? 'Approve Leave Request' : 'Reject Leave Request'}
         subtitle={decision === 'approve' ? 'An approval note is optional.' : 'Provide a clear rejection reason.'}

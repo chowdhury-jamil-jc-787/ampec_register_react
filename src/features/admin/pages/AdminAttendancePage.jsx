@@ -1,3 +1,5 @@
+import { usePageRequest } from '../../../hooks/usePageRequest';
+import { mergeUniqueRecords } from '../../../utils/pagedRecords';
 import { useEffect, useMemo, useState } from 'react';
 import { Clock3, Filter, LogOut, MapPin, Search, Settings2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
@@ -12,12 +14,18 @@ import { SearchBox } from '../../../components/common/SearchBox';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { UserAvatar } from '../../../components/common/UserAvatar';
 import { useToast } from '../../../hooks/useToast';
+import { useAuth } from '../../../hooks/useAuth';
+import { hasPermission } from '../../../utils/permissions';
 import { formatSydneyDateTime } from '../../../utils/dateTime';
 import { formatMetres } from '../../../utils/formatters';
 import { ClockOutModal } from '../components/ClockOutModal';
 
 export default function AdminAttendancePage() {
+  const pageRequests = usePageRequest();
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const canClockOut = hasPermission(user, 'attendance.clock_out');
+  const canSeeUsers = hasPermission(user, 'users.view');
   const [params, setParams] = useSearchParams();
   const [status, setStatus] = useState(params.get('status') || 'all');
   const [records, setRecords] = useState([]);
@@ -31,6 +39,7 @@ export default function AdminAttendancePage() {
   const [loadError, setLoadError] = useState('');
 
   async function loadUsers() {
+    if (!canSeeUsers) return;
     try {
       let cursor = null;
       const all = [];
@@ -47,6 +56,8 @@ export default function AdminAttendancePage() {
 
   async function load(reset = true) {
     if (!reset && (moreLoading || !hasMore)) return;
+    const request = pageRequests.begin({ reset: reset, cursor: nextCursor });
+    if (!request) return;
     reset ? setLoading(true) : setMoreLoading(true);
     setLoadError('');
 
@@ -56,19 +67,23 @@ export default function AdminAttendancePage() {
         cursor: reset ? undefined : nextCursor,
         status: status === 'all' ? undefined : status,
       });
-      setRecords((current) => reset ? (data.items || []) : [...current, ...(data.items || [])]);
+      if (!pageRequests.isCurrent(request)) return;
+      setRecords((current) => mergeUniqueRecords(reset ? [] : current, data.items || []));
       setNextCursor(data.next_cursor || null);
-      setHasMore(Boolean(data.has_more));
+      setHasMore(pageRequests.commit(request, { nextCursor: data.next_cursor, hasMore: data.has_more }));
     } catch (error) {
+      if (!pageRequests.isCurrent(request)) return;
       setLoadError(error.message || 'Unable to load attendance records.');
       showToast(error.message, { type: 'error' });
     } finally {
-      setLoading(false);
-      setMoreLoading(false);
+      if (pageRequests.finish(request)) {
+        setLoading(false);
+        setMoreLoading(false);
+      }
     }
   }
 
-  useEffect(() => { loadUsers(); }, []);
+  useEffect(() => { loadUsers(); }, [canSeeUsers]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setParams(status === 'all' ? {} : { status });
     setRecords([]);
@@ -154,7 +169,7 @@ export default function AdminAttendancePage() {
       header: 'Out Distance',
       render: (record) => <span className="table-inline"><MapPin size={14} />{formatMetres(record.check_out_distance)}</span>,
     },
-    {
+    canClockOut && {
       key: 'actions',
       header: 'Action',
       render: (record) => {
@@ -167,7 +182,7 @@ export default function AdminAttendancePage() {
         );
       },
     },
-  ], [userMap]);
+  ].filter(Boolean), [userMap, canClockOut]);
 
   function replaceRecord(updated) {
     setRecords((items) => items.map((item) => item.id === updated.id ? updated : item));
@@ -205,14 +220,14 @@ export default function AdminAttendancePage() {
         className="responsive-data--attendance"
       />
 
-      <InfiniteLoadTrigger
+      <InfiniteLoadTrigger error={loadError}
         hasMore={hasMore}
         loading={moreLoading}
         onLoadMore={() => load(false)}
         endLabel={records.length ? 'All attendance records loaded.' : 'No attendance records.'}
       />
 
-      <ClockOutModal open={Boolean(selected)} record={selected} onClose={() => setSelected(null)} onSaved={replaceRecord} />
+      <ClockOutModal open={canClockOut && Boolean(selected)} record={selected} onClose={() => setSelected(null)} onSaved={replaceRecord} />
     </PageTransition>
   );
 }

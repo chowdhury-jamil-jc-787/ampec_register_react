@@ -1,5 +1,6 @@
 import {
   Activity,
+  KeyRound,
   BadgeCheck,
   CalendarHeart,
   Clock3,
@@ -55,6 +56,13 @@ const PAGE_META = [
     icon: UsersRound,
   },
   {
+    match: /^\/admin\/permissions\/?$/,
+    eyebrow: 'System',
+    title: 'Role Permissions',
+    description: 'Role-based access management',
+    icon: KeyRound,
+  },
+  {
     match: /^\/admin\/audit\/?$/,
     eyebrow: 'System',
     title: 'Audit Trail',
@@ -64,7 +72,7 @@ const PAGE_META = [
   {
     match: /^\/admin\/profile\/?$/,
     eyebrow: 'Account',
-    title: 'Admin Profile',
+    title: 'Profile',
     description: 'Identity and access',
     icon: UserRound,
   },

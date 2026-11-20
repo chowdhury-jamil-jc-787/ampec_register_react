@@ -11,12 +11,16 @@ import { Modal } from '../../../components/common/Modal';
 import { PageHeader } from '../../../components/common/PageHeader';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { UserAvatar } from '../../../components/common/UserAvatar';
+import { useReducedMotionPreference } from '../../../hooks/useMotionPreferences';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../hooks/useToast';
+import { hasPermission } from '../../../utils/permissions';
 import { titleCase } from '../../../utils/formatters';
 
 export default function AdminProfilePage() {
+  const reducedMotion = useReducedMotionPreference();
   const { user, refreshUser } = useAuth();
+  const canEdit = hasPermission(user, 'users.edit');
   const { showToast } = useToast();
   const [profileOpen, setProfileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -26,6 +30,7 @@ export default function AdminProfilePage() {
   const [busy, setBusy] = useState(false);
 
   async function saveProfile() {
+    if (!canEdit) return;
     if (fullName.trim().length < 2) return showToast('Full name must contain at least 2 characters.', { type: 'error' });
     setBusy(true);
     try {
@@ -39,6 +44,7 @@ export default function AdminProfilePage() {
   }
 
   async function savePassword() {
+    if (!canEdit) return;
     if (password.length < 12) return showToast('Password must contain at least 12 characters.', { type: 'error' });
     setBusy(true);
     try {
@@ -53,25 +59,25 @@ export default function AdminProfilePage() {
 
   return (
     <PageTransition className="page profile-page admin-profile-page">
-      <PageHeader eyebrow="Account" title="Admin Profile" subtitle="Identity, access and account security" />
+      <PageHeader eyebrow="Account" title="Profile" subtitle="Identity, access and account security" />
 
       <MotionCard className="profile-hero" hoverLift={false}>
         <div className="profile-hero__aura" />
-        <motion.div className="profile-hero__spark" animate={{ rotate: 360 }} transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}><Sparkles size={20} /></motion.div>
+        <motion.div className="profile-hero__spark" animate={{ rotate: reducedMotion ? 0 : 360 }} transition={{ duration: reducedMotion ? 0 : 16, repeat: reducedMotion ? 0 : Infinity, ease: 'linear' }}><Sparkles size={20} /></motion.div>
         <UserAvatar name={user?.full_name || user?.username} size="xl" />
         <div className="profile-hero__copy">
-          <span className="eyebrow">Authenticated administrator</span>
+          <span className="eyebrow">Authenticated account</span>
           <h2>{user?.full_name || user?.username}</h2>
           <p>@{user?.username}</p>
           <div className="profile-badges">
-            <StatusBadge status="admin"><ShieldCheck size={13} /> {titleCase(user?.role)}</StatusBadge>
+            <StatusBadge status={user?.role}><ShieldCheck size={13} /> {titleCase(user?.role)}</StatusBadge>
             {user?.department && <span className="soft-badge"><Building2 size={13} />{user.department}</span>}
             {user?.position && <span className="soft-badge"><BriefcaseBusiness size={13} />{user.position}</span>}
           </div>
         </div>
         <div className="profile-hero__actions">
-          <Button variant="soft" icon={Pencil} onClick={() => { setFullName(user?.full_name || ''); setEmail(user?.email || ''); setProfileOpen(true); }}>Edit Profile</Button>
-          <Button variant="dark" icon={KeyRound} onClick={() => setPasswordOpen(true)}>Change Password</Button>
+          {canEdit && <Button variant="soft" icon={Pencil} onClick={() => { setFullName(user?.full_name || ''); setEmail(user?.email || ''); setProfileOpen(true); }}>Edit Profile</Button>}
+          {canEdit && <Button variant="dark" icon={KeyRound} onClick={() => setPasswordOpen(true)}>Change Password</Button>}
         </div>
       </MotionCard>
 
@@ -96,11 +102,11 @@ export default function AdminProfilePage() {
         </MotionCard>
       </div>
 
-      <Modal open={profileOpen} onClose={() => setProfileOpen(false)} title="Edit Profile" subtitle="Update your display name and email." footer={<><Button variant="ghost" onClick={() => setProfileOpen(false)}>Cancel</Button><Button loading={busy} onClick={saveProfile}>Save Changes</Button></>}>
+      <Modal open={canEdit && profileOpen} onClose={() => setProfileOpen(false)} title="Edit Profile" subtitle="Update your display name and email." footer={<><Button variant="ghost" onClick={() => setProfileOpen(false)}>Cancel</Button><Button loading={busy} onClick={saveProfile}>Save Changes</Button></>}>
         <div className="form-stack"><Input label="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} /><Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
       </Modal>
 
-      <Modal open={passwordOpen} onClose={() => setPasswordOpen(false)} title="Change Password" subtitle="Use at least 12 characters." footer={<><Button variant="ghost" onClick={() => setPasswordOpen(false)}>Cancel</Button><Button loading={busy} onClick={savePassword}>Update Password</Button></>}>
+      <Modal open={canEdit && passwordOpen} onClose={() => setPasswordOpen(false)} title="Change Password" subtitle="Use at least 12 characters." footer={<><Button variant="ghost" onClick={() => setPasswordOpen(false)}>Cancel</Button><Button loading={busy} onClick={savePassword}>Update Password</Button></>}>
         <Input label="New password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} hint="Minimum 12 characters" autoComplete="new-password" />
       </Modal>
     </PageTransition>

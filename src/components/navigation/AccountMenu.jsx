@@ -1,5 +1,6 @@
+import { useReducedMotionPreference as useReducedMotion } from '../../hooks/useMotionPreferences';
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { UserAvatar } from '../common/UserAvatar';

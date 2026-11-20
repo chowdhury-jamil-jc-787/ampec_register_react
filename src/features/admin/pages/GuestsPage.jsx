@@ -1,3 +1,5 @@
+import { usePageRequest } from '../../../hooks/usePageRequest';
+import { mergeUniqueRecords } from '../../../utils/pagedRecords';
 import { useEffect, useMemo, useState } from 'react';
 import { Building2, Edit3, MapPin, Search, Trash2, UserRound } from 'lucide-react';
 import { adminApi } from '../../../api/adminApi';
@@ -12,12 +14,18 @@ import { SearchBox } from '../../../components/common/SearchBox';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { UserAvatar } from '../../../components/common/UserAvatar';
 import { useToast } from '../../../hooks/useToast';
+import { useAuth } from '../../../hooks/useAuth';
+import { hasPermission } from '../../../utils/permissions';
 import { formatSydneyDateTime } from '../../../utils/dateTime';
 import { formatMetres, safeText } from '../../../utils/formatters';
 import { GuestEditorModal } from '../components/GuestEditorModal';
 
 export default function GuestsPage() {
+  const pageRequests = usePageRequest();
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const canEdit = hasPermission(user, 'guests.edit');
+  const canDelete = hasPermission(user, 'guests.delete');
   const [status, setStatus] = useState('all');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState([]);
@@ -32,6 +40,8 @@ export default function GuestsPage() {
 
   async function load(reset = true) {
     if (!reset && (moreLoading || !hasMore)) return;
+    const request = pageRequests.begin({ reset: reset, cursor: nextCursor });
+    if (!request) return;
     reset ? setLoading(true) : setMoreLoading(true);
     setLoadError('');
 
@@ -41,15 +51,19 @@ export default function GuestsPage() {
         cursor: reset ? undefined : nextCursor,
         status: status === 'all' ? undefined : status,
       });
-      setItems((current) => reset ? (data.items || []) : [...current, ...(data.items || [])]);
+      if (!pageRequests.isCurrent(request)) return;
+      setItems((current) => mergeUniqueRecords(reset ? [] : current, data.items || []));
       setNextCursor(data.next_cursor || null);
-      setHasMore(Boolean(data.has_more));
+      setHasMore(pageRequests.commit(request, { nextCursor: data.next_cursor, hasMore: data.has_more }));
     } catch (error) {
+      if (!pageRequests.isCurrent(request)) return;
       setLoadError(error.message || 'Unable to load guest records.');
       showToast(error.message, { type: 'error' });
     } finally {
-      setLoading(false);
-      setMoreLoading(false);
+      if (pageRequests.finish(request)) {
+        setLoading(false);
+        setMoreLoading(false);
+      }
     }
   }
 
@@ -115,24 +129,20 @@ export default function GuestsPage() {
       render: (guest) => <span className="table-inline"><MapPin size={14} />{formatMetres(guest.check_in_distance ?? guest.check_out_distance)}</span>,
     },
     { key: 'status', header: 'Status', render: (guest) => <StatusBadge status={guest.status}>{guest.status}</StatusBadge> },
-    {
+    (canEdit || canDelete) && {
       key: 'actions',
       header: 'Actions',
       render: (guest) => (
         <div className="table-actions">
-          <IconButton label="Edit guest" onClick={() => setEditing(guest)}>
-            <Edit3 size={16} />
-          </IconButton>
-          <IconButton label="Delete guest" className="icon-button--danger" onClick={() => setDeleting(guest)}>
-            <Trash2 size={16} />
-          </IconButton>
+          {canEdit && <IconButton label="Edit guest" onClick={() => setEditing(guest)}><Edit3 size={16} /></IconButton>}
+          {canDelete && <IconButton label="Delete guest" className="icon-button--danger" onClick={() => setDeleting(guest)}><Trash2 size={16} /></IconButton>}
         </div>
       ),
     },
-  ], []);
+  ].filter(Boolean), [canEdit, canDelete]);
 
   async function remove() {
-    if (!deleting) return;
+    if (!deleting || !canDelete) return;
     setDeleteBusy(true);
     try {
       await adminApi.deleteGuest(deleting.id);
@@ -181,15 +191,15 @@ export default function GuestsPage() {
         className="responsive-data--guests"
       />
 
-      <InfiniteLoadTrigger
+      <InfiniteLoadTrigger error={loadError}
         hasMore={hasMore}
         loading={moreLoading}
         onLoadMore={() => load(false)}
         endLabel={items.length ? 'All guest records loaded.' : 'No guest records.'}
       />
 
-      <GuestEditorModal open={Boolean(editing)} guest={editing} onClose={() => setEditing(null)} onSaved={replace} />
-      <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={remove} title="Delete Guest?" message="This permanently deletes the guest record using the current Admin Guest API." confirmText="Delete Guest" danger loading={deleteBusy} />
+      <GuestEditorModal open={canEdit && Boolean(editing)} guest={editing} onClose={() => setEditing(null)} onSaved={replace} />
+      <ConfirmDialog open={canDelete && Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={remove} title="Delete Guest?" message="This permanently deletes the guest record using the current Admin Guest API." confirmText="Delete Guest" danger loading={deleteBusy} />
     </PageTransition>
   );
 }

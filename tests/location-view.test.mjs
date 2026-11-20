@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isValidLocation, locationLinks, accuracyLabel, isApproximateLocation } from '../src/utils/locationView.js';
+test('zero latitude and longitude are valid GPS coordinates',()=>assert.equal(isValidLocation({latitude:0,longitude:0}),true));
+test('missing and out-of-range coordinates never create map URLs',()=>{for(const value of [null,{}, {latitude:null,longitude:5},{latitude:'',longitude:0},{latitude:91,longitude:0},{latitude:0,longitude:-181},{latitude:Infinity,longitude:0}]){assert.equal(isValidLocation(value),false);assert.equal(locationLinks(value),null)}});
+test('map URLs preserve real coordinates and attribution provider',()=>{const l=locationLinks({latitude:-33.8673,longitude:151.0474});const url=new URL(l.embed);assert.equal(url.hostname,'www.openstreetmap.org');assert.equal(url.searchParams.get('marker'),'-33.8673,151.0474');assert.equal(url.searchParams.get('layer'),'mapnik');assert.ok(l.external.includes('#map=16/-33.8673/151.0474'))});
+test('bounded map extent stays valid at the poles and dateline',()=>{for(const latitude of [-90,90])for(const longitude of [-180,180]){const b=new URL(locationLinks({latitude,longitude}).embed).searchParams.get('bbox').split(',').map(Number);assert.ok(b.every(Number.isFinite));assert.ok(b[0]<b[2]);assert.ok(b[1]<b[3]);assert.ok(b[0]>=-180&&b[2]<=180)}});
+test('accuracy is readable in metres and kilometres',()=>{assert.equal(accuracyLabel(14.8),'\u00b1 15 m');assert.equal(accuracyLabel(50000),'\u00b1 50 km');assert.equal(accuracyLabel(1500),'\u00b1 1.5 km')});
+test('unreported accuracy is not falsely shown as perfect',()=>{for(const a of [null,undefined,'',NaN,-5])assert.equal(accuracyLabel(a),'Not reported')});
+test('approximate flag is informational and only for real readings',()=>{assert.equal(isApproximateLocation({latitude:0,longitude:0,accuracy:50000}),true);assert.equal(isApproximateLocation({latitude:0,longitude:0,accuracy:12}),false);assert.equal(isApproximateLocation({accuracy:50000}),false)});

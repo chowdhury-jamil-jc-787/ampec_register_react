@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BadgeCheck,
   Building2,
@@ -23,6 +23,7 @@ import { UserAvatar } from '../../../components/common/UserAvatar';
 import { useAuth } from '../../../hooks/useAuth';
 import { useSydneyClock } from '../../../hooks/useSydneyClock';
 import { useToast } from '../../../hooks/useToast';
+import { hasPermission } from '../../../utils/permissions';
 import { formatSydneyTime, mondayForISO, todaySydneyISO } from '../../../utils/dateTime';
 import { LeaveNotifications } from '../components/LeaveNotifications';
 import { OverrideEditorModal } from '../components/OverrideEditorModal';
@@ -70,6 +71,12 @@ function guestIsToday(guest, today) {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const can = (code) => hasPermission(user, code);
+  const canSeeAttendance = can('attendance.view');
+  const canSeeGuests = can('guests.view');
+  const canSeeLeave = can('leave.view');
+  const canSeeRoster = can('shift_roster.view');
+  const canEditRoster = canSeeRoster && can('shift_overrides.manage') && can('shifts.view') && can('shift_overrides.view');
   const { showToast } = useToast();
   const { date } = useSydneyClock();
   const navigate = useNavigate();
@@ -82,6 +89,8 @@ export default function DashboardPage() {
   const [weekStart, setWeekStart] = useState(() => mondayForISO(todaySydneyISO()));
   const [roster, setRoster] = useState(null);
   const [rosterLoading, setRosterLoading] = useState(true);
+  const [rosterError, setRosterError] = useState('');
+  const rosterRequest = useRef(0);
   const [shifts, setShifts] = useState([]);
   const [overrides, setOverrides] = useState([]);
   const [supportLoading, setSupportLoading] = useState(true);
@@ -101,6 +110,7 @@ export default function DashboardPage() {
   }, [showToast]);
 
   const loadGuests = useCallback(async () => {
+    if (!canSeeGuests) { setGuestsLoading(false); return; }
     setGuestsLoading(true);
     try {
       const data = await adminApi.guests({ limit: 50 });
@@ -110,20 +120,28 @@ export default function DashboardPage() {
     } finally {
       setGuestsLoading(false);
     }
-  }, [showToast]);
+  }, [showToast, canSeeGuests]);
 
   const loadRoster = useCallback(async () => {
+    const request = ++rosterRequest.current;
+    if (!canSeeRoster) { setRosterLoading(false); return; }
     setRosterLoading(true);
+    setRosterError('');
     try {
-      setRoster(await shiftApi.roster(weekStart));
+      const nextRoster = await shiftApi.roster(weekStart);
+      if (request === rosterRequest.current) setRoster(nextRoster);
     } catch (error) {
-      showToast(error.message || 'Unable to load weekly roster.', { type: 'error' });
+      if (request === rosterRequest.current) {
+        setRosterError(error.message || 'Unable to load weekly roster.');
+        showToast(error.message || 'Unable to load weekly roster.', { type: 'error' });
+      }
     } finally {
-      setRosterLoading(false);
+      if (request === rosterRequest.current) setRosterLoading(false);
     }
-  }, [weekStart, showToast]);
+  }, [weekStart, showToast, canSeeRoster]);
 
   const loadScheduleSupport = useCallback(async () => {
+    if (!canEditRoster) { setSupportLoading(false); return; }
     setSupportLoading(true);
     try {
       const [shiftData, overrideData] = await Promise.all([
@@ -137,10 +155,10 @@ export default function DashboardPage() {
     } finally {
       setSupportLoading(false);
     }
-  }, [weekStart, showToast]);
+  }, [weekStart, showToast, canEditRoster]);
 
   useEffect(() => { loadDashboard(); loadGuests(); }, [loadDashboard, loadGuests]);
-  useEffect(() => { loadRoster(); }, [loadRoster]);
+  useEffect(() => { loadRoster(); return () => { rosterRequest.current += 1; }; }, [loadRoster]);
   useEffect(() => { loadScheduleSupport(); }, [loadScheduleSupport]);
 
   useEffect(() => {
@@ -269,38 +287,38 @@ export default function DashboardPage() {
   return (
     <PageTransition className="page dashboard-page">
       <PageHeader
-        eyebrow="Admin control centre"
-        title={`Welcome, ${user?.full_name?.split(' ')[0] || user?.username || 'Admin'}`}
+        eyebrow="Operations overview"
+        title={`Welcome, ${user?.full_name?.split(' ')[0] || user?.username || 'Team'}`}
         subtitle={date}
         actions={(
           <div className="dashboard-head-actions">
-            <LeaveNotifications fallbackCount={pendingLeave} />
+            {canSeeLeave && <LeaveNotifications fallbackCount={pendingLeave} />}
             <span className="dashboard-refresh-countdown"><Clock3 size={14} />{loading ? 'Updating…' : `Refresh in ${refreshIn}s`}</span>
           </div>
         )}
       />
 
       <section className="kpi-grid dashboard-kpi-grid">
-        <KpiCard label="Clock In" value={dashboard?.total_clock_in_today ?? 0} icon={ClockArrowUp} tone="indigo" note="Arrivals today" onClick={() => navigate('/admin/attendance?status=checked_in')} delay={0.02} />
-        <KpiCard label="Clock Out" value={dashboard?.total_clock_out_today ?? 0} icon={ClockArrowDown} tone="green" note="Completed today" onClick={() => navigate('/admin/attendance?status=checked_out')} delay={0.05} />
-        <KpiCard label="Guests" value={dashboard?.guests_today ?? 0} icon={BadgeCheck} tone="amber" note="Visitors today" onClick={() => navigate('/admin/guests')} delay={0.08} />
-        <KpiCard label="On Leave" value={dashboard?.leave_today ?? 0} icon={CalendarHeart} tone="rose" note={`${pendingLeave} pending`} onClick={() => navigate('/admin/leave')} delay={0.11} />
+        <KpiCard loading={loading && !dashboard} label="Clock In" value={dashboard?.total_clock_in_today ?? 0} icon={ClockArrowUp} tone="indigo" note="Arrivals today" onClick={canSeeAttendance ? () => navigate('/admin/attendance?status=checked_in') : undefined} delay={0.02} />
+        <KpiCard loading={loading && !dashboard} label="Clock Out" value={dashboard?.total_clock_out_today ?? 0} icon={ClockArrowDown} tone="green" note="Completed today" onClick={canSeeAttendance ? () => navigate('/admin/attendance?status=checked_out') : undefined} delay={0.05} />
+        <KpiCard loading={loading && !dashboard} label="Guests" value={dashboard?.guests_today ?? 0} icon={BadgeCheck} tone="amber" note="Visitors today" onClick={canSeeGuests ? () => navigate('/admin/guests') : undefined} delay={0.08} />
+        <KpiCard loading={loading && !dashboard} label="On Leave" value={dashboard?.leave_today ?? 0} icon={CalendarHeart} tone="rose" note={`${pendingLeave} pending`} onClick={canSeeLeave ? () => navigate('/admin/leave') : undefined} delay={0.11} />
       </section>
 
       <section className="dashboard-attendance-section">
-        <TodayAttendance items={todayAttendance} onOpenAll={() => navigate('/admin/attendance')} />
+        {canSeeAttendance && <TodayAttendance loading={loading} items={todayAttendance} onOpenAll={() => navigate('/admin/attendance')} />}
       </section>
 
-      <section className="dashboard-secondary-grid">
-        <div className="dashboard-panel dashboard-guests-card">
+      {(canSeeGuests || canSeeLeave) && <section className="dashboard-secondary-grid">
+        {canSeeGuests && <div className="dashboard-panel dashboard-guests-card">
           <div className="panel-heading">
             <div className="panel-heading__title"><span className="panel-heading__icon panel-heading__icon--amber"><UserRound size={18} /></span><div><span className="eyebrow">Today</span><h2>Today&apos;s Guests</h2><p>Visitors who checked in during the current Sydney day.</p></div></div>
             <button type="button" className="panel-link" onClick={() => navigate('/admin/guests')}>View all</button>
           </div>
           <ResponsiveDataTable columns={guestColumns} rows={todayGuests} loading={guestsLoading} emptyIcon={UserRound} emptyTitle="No guests today" emptyMessage="Today’s visitors will appear here after check-in." className="responsive-data--dashboard" />
-        </div>
+        </div>}
 
-        <div className={`dashboard-panel dashboard-leave-card ${pendingLeave > 0 ? 'has-pending' : 'is-clear'}`}>
+        {canSeeLeave && <div className={`dashboard-panel dashboard-leave-card ${pendingLeave > 0 ? 'has-pending' : 'is-clear'}`}>
           <div className="panel-heading">
             <div className="panel-heading__title"><span className="panel-heading__icon"><CalendarHeart size={18} /></span><div><span className="eyebrow">Leave management</span><h2>Approval Queue</h2><p>Review employee leave requests and certificates.</p></div></div>
             <span className="dashboard-leave-card__count">{pendingLeave}</span>
@@ -310,25 +328,27 @@ export default function DashboardPage() {
             <div className="dashboard-leave-card__state"><span className="dashboard-leave-card__state-icon">{pendingLeave > 0 ? <Clock3 size={16} /> : <CheckCircle2 size={16} />}</span><div><strong>{pendingLeave > 0 ? 'Review required' : 'Nothing pending'}</strong><span>{pendingLeave > 0 ? 'Open Leave Management to review requests.' : 'All leave requests are currently up to date.'}</span></div></div>
             <Button variant="soft" onClick={() => navigate('/admin/leave')}>Open Leave Management</Button>
           </div>
-        </div>
-      </section>
+        </div>}
+      </section>}
 
-      <section className="dashboard-roster-section">
+      {canSeeRoster && <section className="dashboard-roster-section">
         <WeeklyRoster
           data={roster}
-          loading={rosterLoading || supportLoading}
+          error={rosterError}
+          onRetry={loadRoster}
+          loading={rosterLoading || (canEditRoster && supportLoading)}
           todayAttendance={todayAttendance}
           onPrevious={() => setWeekStart((value) => addDays(value, -7))}
           onNext={() => setWeekStart((value) => addDays(value, 7))}
           onToday={() => setWeekStart(mondayForISO(todaySydneyISO()))}
-          onCreateSchedule={handleCreateSchedule}
-          onEditSchedule={handleEditSchedule}
-          onDeleteSchedule={handleDeleteSchedule}
+          onCreateSchedule={canEditRoster ? handleCreateSchedule : undefined}
+          onEditSchedule={canEditRoster ? handleEditSchedule : undefined}
+          onDeleteSchedule={canEditRoster ? handleDeleteSchedule : undefined}
         />
-      </section>
+      </section>}
 
       <OverrideEditorModal
-        open={Boolean(overrideEditor)}
+        open={Boolean(overrideEditor) && canEditRoster}
         override={overrideEditor?.override || null}
         users={rosterUsers}
         shifts={shifts}
@@ -341,7 +361,7 @@ export default function DashboardPage() {
       />
 
       <ConfirmDialog
-        open={Boolean(deleteOverride)}
+        open={Boolean(deleteOverride) && canEditRoster}
         onClose={() => setDeleteOverride(null)}
         onConfirm={confirmDeleteOverride}
         title="Remove Day Override?"

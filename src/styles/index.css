@@ -24,3 +24,9 @@
 @import './dark-mode-v9.css';
 @import './polish-v10.css';
 @import './dark-mode-v10.css';
+
+@import './role-permissions.css';
+
+@import './precision-theme.css';
+@import './appearance.css';
+@import './attendance-workspace.css';

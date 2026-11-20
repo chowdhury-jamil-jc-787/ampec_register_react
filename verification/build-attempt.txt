@@ -1,0 +1,5 @@
+Command: npm run build
+Result: exit 127
+
+The vite executable was unavailable because dependencies were not installed.
+No production bundle was generated.

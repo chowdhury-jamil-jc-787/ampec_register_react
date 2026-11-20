@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotionPreference as useReducedMotion } from '../../hooks/useMotionPreferences';
+import { motion } from 'motion/react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 

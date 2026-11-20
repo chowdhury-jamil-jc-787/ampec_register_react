@@ -1,17 +1,8 @@
-import { motion, useReducedMotion } from 'motion/react';
-
-export function Reveal({ children, delay = 0, y = 6, className = '' }) {
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <motion.div
-      className={className}
-      initial={reduceMotion ? false : { opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: reduceMotion ? 0 : 0.24, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
+import { motion } from 'motion/react';
+import { useMotionPreferences } from '../../hooks/useMotionPreferences';
+export function Reveal({ children, delay = 0, className = '' }) {
+  const { reducedMotion, motionLevel } = useMotionPreferences();
+  return <motion.div className={`scroll-reveal ${className}`} initial={reducedMotion ? false : { opacity: 0, y: motionLevel === 'expressive' ? 16 : 8 }}
+    whileInView={{ opacity: 1, y: 0, transitionEnd: { transform: 'none' } }} viewport={{ once: true, amount: .02 }}
+    transition={{ duration: reducedMotion ? 0 : .35, delay: Math.min(delay, .12), ease: [.22,1,.36,1] }}>{children}</motion.div>;
 }

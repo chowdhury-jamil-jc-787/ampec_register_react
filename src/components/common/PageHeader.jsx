@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotionPreference as useReducedMotion } from '../../hooks/useMotionPreferences';
+import { motion } from 'motion/react';
 
 export function PageHeader({ eyebrow, title, subtitle, actions, children }) {
   const reduceMotion = useReducedMotion();

@@ -20,7 +20,7 @@ function datesBetween(start, end) {
   return result;
 }
 
-export function LeaveRequestForm({ onCreated }) {
+export function LeaveRequestForm({ onCreated, onCancel }) {
   const { showToast } = useToast();
   const [leaveType, setLeaveType] = useState('annual_leave');
   const [otherLeaveType, setOtherLeaveType] = useState('');
@@ -33,6 +33,7 @@ export function LeaveRequestForm({ onCreated }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
     const dates = datesBetween(start, end);
     if (!dates.length) {
       showToast('Choose a valid leave date range.', { type: 'error' });
@@ -61,7 +62,7 @@ export function LeaveRequestForm({ onCreated }) {
   }
 
   return (
-    <form className="leave-form" onSubmit={submit}>
+    <form className="leave-form form-stack" onSubmit={submit} aria-busy={busy}>
       <Select label="Leave type" value={leaveType} onChange={(e) => setLeaveType(e.target.value)} options={LEAVE_TYPES.map(({ value, label }) => ({ value, label }))} />
       {leaveType === 'others' && <Input label="Other leave type" value={otherLeaveType} onChange={(e) => setOtherLeaveType(e.target.value)} placeholder="Describe leave type" />}
       <div className="form-grid form-grid--2">
@@ -77,7 +78,10 @@ export function LeaveRequestForm({ onCreated }) {
           <input type="file" accept="image/*" onChange={(e) => setCertificate(e.target.files?.[0] || null)} />
         </label>
       )}
-      <Button type="submit" loading={busy} icon={Send}>Submit leave request</Button>
+      <div className="form-actions leave-form__actions">
+        {onCancel && <Button variant="ghost" disabled={busy} onClick={onCancel}>Cancel</Button>}
+        <Button type="submit" loading={busy} icon={Send}>Submit leave request</Button>
+      </div>
     </form>
   );
 }

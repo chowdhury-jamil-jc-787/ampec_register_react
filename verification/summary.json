@@ -1,0 +1,28 @@
+{
+  "version": "1.3.0",
+  "unitTests": {
+    "passed": 82,
+    "failed": 0
+  },
+  "static": {
+    "javascriptFiles": 129,
+    "cssFiles": 29,
+    "relativeImports": 468,
+    "errors": []
+  },
+  "isolatedBrowserAssertions": {
+    "passed": 112,
+    "failed": 0,
+    "scope": "Isolated Chromium source rendering with React 18.2, dependency adapters, and simulated storage/API/geolocation. Not a Vite production build, live API/map test, native zoom test or browser-restart test. Each recorded assertion completed; longer batches were continued from checkpoints after tool timeouts."
+  },
+  "productionBuild": "not verified: offline install lacked plugin-react; vite executable unavailable",
+  "liveApi": "not tested",
+  "liveMap": "not tested",
+  "nativeBrowserZoom": "not directly tested",
+  "browserRestartPersistence": "not directly tested",
+  "motionEngine": "not tested with real dependency; CSS and resolved component state checked",
+  "newRuntimeDependencies": [],
+  "newApplicationOrTestFiles": 6,
+  "updatedApplicationOrConfigurationFiles": 34,
+  "unchangedBusinessApiModules": 6
+}

@@ -9,7 +9,7 @@ function getName(item) {
   return item.full_name || item.username || item.employee_no || `Employee #${item.user_id}`;
 }
 
-export function TodayAttendance({ items = [], onOpenAll }) {
+export function TodayAttendance({ items = [], onOpenAll, loading = false }) {
   const rows = items.slice(0, 8);
 
   const columns = [
@@ -62,6 +62,7 @@ export function TodayAttendance({ items = [], onOpenAll }) {
       <ResponsiveDataTable
         columns={columns}
         rows={rows}
+        loading={loading}
         emptyIcon={UsersRound}
         emptyTitle="No attendance yet"
         emptyMessage="Employee attendance will appear here after the first clock in."

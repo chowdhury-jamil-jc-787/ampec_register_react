@@ -1,3 +1,5 @@
+import { usePageRequest } from '../../../hooks/usePageRequest';
+import { mergeUniqueRecords } from '../../../utils/pagedRecords';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, Fingerprint, Globe2, Search } from 'lucide-react';
 import { adminApi } from '../../../api/adminApi';
@@ -20,6 +22,7 @@ function eventLabel(value) {
 }
 
 export default function AuditPage() {
+  const pageRequests = usePageRequest();
   const { showToast } = useToast();
   const [items, setItems] = useState([]);
   const [cursor, setCursor] = useState(null);
@@ -32,6 +35,8 @@ export default function AuditPage() {
 
   const load = useCallback(async ({ append = false } = {}) => {
     if (append && (moreLoading || !hasMore)) return;
+    const request = pageRequests.begin({ reset: !append, cursor: cursor });
+    if (!request) return;
     append ? setMoreLoading(true) : setLoading(true);
     setLoadError('');
 
@@ -41,15 +46,19 @@ export default function AuditPage() {
         cursor: append ? cursor : undefined,
         eventType: eventType || undefined,
       });
-      setItems((current) => append ? [...current, ...(data.items || [])] : (data.items || []));
+      if (!pageRequests.isCurrent(request)) return;
+      setItems((current) => mergeUniqueRecords(!append ? [] : current, data.items || []));
       setCursor(data.next_cursor || null);
-      setHasMore(Boolean(data.has_more));
+      setHasMore(pageRequests.commit(request, { nextCursor: data.next_cursor, hasMore: data.has_more }));
     } catch (error) {
+      if (!pageRequests.isCurrent(request)) return;
       setLoadError(error.message || 'Unable to load audit events.');
       showToast(error.message || 'Unable to load audit events.', { type: 'error' });
     } finally {
-      setLoading(false);
-      setMoreLoading(false);
+      if (pageRequests.finish(request)) {
+        setLoading(false);
+        setMoreLoading(false);
+      }
     }
   }, [cursor, eventType, hasMore, moreLoading, showToast]);
 
@@ -157,7 +166,7 @@ export default function AuditPage() {
         emptyMessage="No audit records match the current search or event filter."
       />
 
-      <InfiniteLoadTrigger
+      <InfiniteLoadTrigger error={loadError}
         hasMore={hasMore}
         loading={moreLoading}
         onLoadMore={() => load({ append: true })}

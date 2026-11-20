@@ -1,15 +1,39 @@
 <!doctype html>
-<html lang="en-AU">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#173B73" />
-    <meta name="description" content="AMPEC Register attendance, workforce, leave, guest and shift management portal." />
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#eef1f4" />
+    <meta name="description" content="AMPEC Register - secure workforce attendance, guest registration and operations." />
+    <link rel="icon" type="image/png" href="/src/assets/images/icon.png" />
     <title>AMPEC Register</title>
+    <script>
+      (function () {
+        var html = document.documentElement;
+        try {
+          var saved = localStorage.getItem('ampec-register-theme');
+          var dark = saved === 'dark' || (saved === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+          html.dataset.theme = dark ? 'dark' : 'light';
+          html.style.colorScheme = dark ? 'dark' : 'light';
+          var prefs = JSON.parse(localStorage.getItem('ampec-register-appearance-v2') || '{}');
+          var allowed = {
+            accent: ['teal', 'blue', 'violet', 'graphite'], surface: ['sculpted', 'flat'],
+            density: ['comfortable', 'compact'], corners: ['rounded', 'soft', 'square'],
+            textSize: ['standard', 'large'], background: ['soft', 'balanced', 'strong', 'none'],
+            mapSize: ['standard', 'tall']
+          };
+          Object.keys(allowed).forEach(function (key) {
+            if (allowed[key].indexOf(prefs[key]) >= 0) html.dataset[key] = prefs[key];
+          });
+          var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (prefs.motion === 'off' || reduced || (!prefs.motion && localStorage.getItem('ampec-register-motion') === 'off')) html.classList.add('motion-off');
+        } catch (error) { /* Storage is optional. */ }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Enable JavaScript to use AMPEC Register.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
