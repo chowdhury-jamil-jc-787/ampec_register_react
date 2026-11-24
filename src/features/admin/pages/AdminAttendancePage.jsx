@@ -1,233 +1,743 @@
-import { usePageRequest } from '../../../hooks/usePageRequest';
-import { mergeUniqueRecords } from '../../../utils/pagedRecords';
-import { useEffect, useMemo, useState } from 'react';
-import { Clock3, Filter, LogOut, MapPin, Search, Settings2 } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { CalendarDays, ChevronLeft, ChevronRight, Pencil, Printer, RefreshCw, Save } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../../api/adminApi';
 import { PageTransition } from '../../../components/animation/PageTransition';
-import { IconButton } from '../../../components/common/IconButton';
-import { InfiniteLoadTrigger } from '../../../components/common/InfiniteLoadTrigger';
-import { FilterChip } from '../../../components/common/FilterChip';
-import { PageHeader } from '../../../components/common/PageHeader';
-import { ResponsiveDataTable } from '../../../components/common/ResponsiveDataTable';
+import { Button } from '../../../components/common/Button';
+import { Modal } from '../../../components/common/Modal';
 import { SearchBox } from '../../../components/common/SearchBox';
-import { StatusBadge } from '../../../components/common/StatusBadge';
-import { UserAvatar } from '../../../components/common/UserAvatar';
+import { TextArea } from '../../../components/common/TextArea';
 import { useToast } from '../../../hooks/useToast';
 import { useAuth } from '../../../hooks/useAuth';
 import { hasPermission } from '../../../utils/permissions';
-import { formatSydneyDateTime } from '../../../utils/dateTime';
-import { formatMetres } from '../../../utils/formatters';
 import { ClockOutModal } from '../components/ClockOutModal';
 
-export default function AdminAttendancePage() {
-  const pageRequests = usePageRequest();
-  const { showToast } = useToast();
-  const { user } = useAuth();
-  const canClockOut = hasPermission(user, 'attendance.clock_out');
-  const canSeeUsers = hasPermission(user, 'users.view');
-  const [params, setParams] = useSearchParams();
-  const [status, setStatus] = useState(params.get('status') || 'all');
-  const [records, setRecords] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [nextCursor, setNextCursor] = useState(null);
-  const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [moreLoading, setMoreLoading] = useState(false);
-  const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState(null);
-  const [loadError, setLoadError] = useState('');
+const ZONE = 'Australia/Sydney';
+const WORKDAYS = [0, 1, 2, 5, 6];
+const WEEKEND = [3, 4];
 
-  async function loadUsers() {
-    if (!canSeeUsers) return;
-    try {
-      let cursor = null;
-      const all = [];
-      do {
-        const data = await adminApi.users({ limit: 200, cursor });
-        all.push(...(data.items || []));
-        cursor = data.has_more ? data.next_cursor : null;
-      } while (cursor && all.length < 2000);
-      setUsers(all);
-    } catch {
-      // Names gracefully fall back to backend user IDs.
-    }
-  }
+const dateFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 
-  async function load(reset = true) {
-    if (!reset && (moreLoading || !hasMore)) return;
-    const request = pageRequests.begin({ reset: reset, cursor: nextCursor });
-    if (!request) return;
-    reset ? setLoading(true) : setMoreLoading(true);
-    setLoadError('');
+const clockFormatter = new Intl.DateTimeFormat('en-AU', {
+  timeZone: ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 
-    try {
-      const data = await adminApi.attendance({
-        limit: 50,
-        cursor: reset ? undefined : nextCursor,
-        status: status === 'all' ? undefined : status,
-      });
-      if (!pageRequests.isCurrent(request)) return;
-      setRecords((current) => mergeUniqueRecords(reset ? [] : current, data.items || []));
-      setNextCursor(data.next_cursor || null);
-      setHasMore(pageRequests.commit(request, { nextCursor: data.next_cursor, hasMore: data.has_more }));
-    } catch (error) {
-      if (!pageRequests.isCurrent(request)) return;
-      setLoadError(error.message || 'Unable to load attendance records.');
-      showToast(error.message, { type: 'error' });
-    } finally {
-      if (pageRequests.finish(request)) {
-        setLoading(false);
-        setMoreLoading(false);
-      }
-    }
-  }
+const dayFormatters = new Map();
 
-  useEffect(() => { loadUsers(); }, [canSeeUsers]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    setParams(status === 'all' ? {} : { status });
-    setRecords([]);
-    setNextCursor(null);
-    setHasMore(false);
-    load(true);
-  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+function isDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 
-  const userMap = useMemo(
-    () => Object.fromEntries(users.map((user) => [user.id, user])),
-    [users],
+function moveDate(value, days) {
+  const date = new Date(`${value}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function sydneyDate(value = new Date()) {
+  const parts = Object.fromEntries(
+    dateFormatter.formatToParts(value).map(({ type, value }) => [type, value]),
   );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
 
+function weekWednesday(value) {
+  const day = isDate(value) ? value : sydneyDate();
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return moveDate(day, -((weekday + 4) % 7));
+}
 
-  const searchSuggestions = useMemo(() => {
-    const seen = new Set();
-    const result = [];
-    users.forEach((user) => {
-      [
-        [user.full_name, user.employee_no || user.username || 'Employee'],
-        [user.username, 'Username'],
-        [user.employee_no, 'Employee number'],
-      ].forEach(([title, subtitle]) => {
-        const value = String(title || '').trim();
-        const key = value.toLowerCase();
-        if (value && !seen.has(key)) {
-          seen.add(key);
-          result.push({ id: `${subtitle}-${key}`, title: value, subtitle });
+function dayLabel(value, options) {
+  const key = JSON.stringify(options);
+  if (!dayFormatters.has(key)) {
+    dayFormatters.set(key, new Intl.DateTimeFormat('en-AU', {
+      timeZone: 'UTC',
+      ...options,
+    }));
+  }
+  return dayFormatters.get(key).format(new Date(`${value}T12:00:00Z`));
+}
+
+function periodLabel(start, end) {
+  const options = { day: 'numeric', month: 'short', year: 'numeric' };
+  return `${dayLabel(start, options)} – ${dayLabel(end, options)}`;
+}
+
+function clockLabel(value) {
+  const date = new Date(value || NaN);
+  return Number.isNaN(date.getTime()) ? '—' : clockFormatter.format(date);
+}
+
+function hoursLabel(seconds) {
+  const minutes = Math.round(Math.max(0, Number(seconds) || 0) / 60);
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return `${hours}h${remainder ? ` ${String(remainder).padStart(2, '0')}m` : ''}`;
+}
+
+function distanceLabel(value) {
+  if (value == null || value === '') return '—';
+  const number = Number(value);
+  return Number.isFinite(number) ? `${Number(number.toFixed(1))} m` : '—';
+}
+
+function employeeName(employee) {
+  return employee.full_name || `Employee #${employee.user_id}`;
+}
+
+function sessionsFor(employee, day) {
+  return employee.days?.[day]?.sessions || [];
+}
+
+function missingLabel(session) {
+  return session.status === 'checked_in' ? 'Open' : 'Missing';
+}
+
+function SessionDetails({ session, direction, day, canClockOut, onClockOut }) {
+  if (!session) return <span className="aw-no-entry">—</span>;
+
+  const incoming = direction === 'in';
+  const stamp = incoming ? session.check_in_at : session.check_out_at;
+  const distance = incoming ? session.check_in_distance : session.check_out_distance;
+  const missing = !incoming && !stamp;
+  const date = stamp ? new Date(stamp) : null;
+  const actualDay = date && !Number.isNaN(date.getTime()) ? sydneyDate(date) : null;
+
+  return (
+    <div className={`aw-session${missing ? ' aw-session--missing' : ''}`}>
+      <strong>{missing ? missingLabel(session) : clockLabel(stamp)}</strong>
+      <small>{distanceLabel(distance)}</small>
+      {actualDay && actualDay !== day && (
+        <small className="aw-session__next-day">
+          {dayLabel(actualDay, { day: 'numeric', month: 'short' })}
+        </small>
+      )}
+      {missing && canClockOut && (
+        <button
+          type="button"
+          className="aw-remarks-edit aw-no-print"
+          aria-label={`Correct clock-out for session ${session.id}`}
+          onClick={() => onClockOut(session)}
+        >
+          <Pencil size={12} /> OUT
+        </button>
+      )}
+    </div>
+  );
+}
+
+function DailyTotal({ employee, day }) {
+  const info = employee.days?.[day];
+
+  return sessionsFor(employee, day).length ? (
+    <>
+      Total: <strong>{hoursLabel(info?.completed_seconds)}</strong>
+      {info?.incomplete_count > 0 && (
+        <span className="aw-daily-alert">Check OUT</span>
+      )}
+    </>
+  ) : (
+    <span className="aw-muted">—</span>
+  );
+}
+
+function WeeklyTotal({ employee, weekendDays, canClockOut, onClockOut }) {
+  return (
+    <div>
+      <strong>{hoursLabel(employee.period_seconds)}</strong>
+
+      {weekendDays.filter((day) => sessionsFor(employee, day).length).map((day) => (
+        <div
+          key={day}
+          style={{
+            marginTop: 6,
+            borderTop: '1px solid var(--line)',
+            paddingTop: 4,
+          }}
+        >
+          <small>
+            {dayLabel(day, { weekday: 'short' })}: {hoursLabel(employee.days?.[day]?.completed_seconds)}
+          </small>
+
+          {sessionsFor(employee, day).map((session) => (
+            <div key={session.id} style={{ marginTop: 4 }}>
+              <small>
+                {clockLabel(session.check_in_at)} / {session.check_out_at ? clockLabel(session.check_out_at) : missingLabel(session)}
+              </small>
+              <small>
+                {distanceLabel(session.check_in_distance)} / {distanceLabel(session.check_out_distance)}
+              </small>
+
+              {!session.check_out_at && canClockOut && (
+                <button
+                  type="button"
+                  className="aw-remarks-edit aw-no-print"
+                  aria-label={`Correct clock-out for session ${session.id}`}
+                  onClick={() => onClockOut(session)}
+                >
+                  <Pencil size={12} /> OUT
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RemarksContent({ employee, canEdit, onEdit }) {
+  return (
+    <div className="aw-remarks-content" style={{ alignItems: 'center' }}>
+      <span className="aw-remarks-content__text">
+        {employee.remarks?.trim() || '—'}
+      </span>
+
+      {employee.incomplete_count > 0 && (
+        <span className="aw-flag">
+          {employee.incomplete_count} incomplete
+        </span>
+      )}
+
+      {canEdit && (
+        <button
+          type="button"
+          className="aw-remarks-edit aw-no-print"
+          onClick={() => onEdit(employee)}
+          aria-label={`Edit remarks for ${employeeName(employee)}`}
+        >
+          <Pencil size={13} /> Edit
+        </button>
+      )}
+    </div>
+  );
+}
+
+function WeeklySheet({ report, employees, canEdit, onEdit, canClockOut, onClockOut }) {
+  const workdays = WORKDAYS.map((offset) => moveDate(report.start_date, offset));
+  const weekendDays = WEEKEND.map((offset) => moveDate(report.start_date, offset));
+  const actions = { canClockOut, onClockOut };
+  const remarks = { canEdit, onEdit };
+
+  return (
+    <div className="aw-sheet" id="aw-print-sheet">
+      {/* This heading is visible only in printed reports. */}
+      <header className="aw-sheet__heading">
+        <div className="aw-sheet__brand">
+          ampec <span>TECHNOLOGIES</span>
+        </div>
+        <div className="aw-sheet__heading-copy">
+          <h2>Weekly Attendance Timesheet</h2>
+          <p>{periodLabel(report.start_date, report.end_date)}</p>
+          <small>Wednesday – Tuesday · Sydney time</small>
+        </div>
+      </header>
+
+      <div className="aw-sheet__table-wrap">
+        <table
+          className="aw-weekly-table"
+          aria-label="Weekly employee attendance timesheet"
+        >
+          <thead>
+            <tr>
+              <th rowSpan={2} className="aw-th-number">No.</th>
+              <th rowSpan={2} className="aw-th-name">Employee</th>
+
+              {workdays.map((day) => (
+                <th colSpan={2} key={day} className="aw-th-day">
+                  {dayLabel(day, { weekday: 'long' })}
+                  <small>{dayLabel(day, { day: 'numeric', month: 'short' })}</small>
+                </th>
+              ))}
+
+              <th rowSpan={2} className="aw-th-total">Weekly total</th>
+              <th rowSpan={2} className="aw-th-remarks">Remarks</th>
+            </tr>
+            <tr>
+              {workdays.map((day) => (
+                <Fragment key={day}>
+                  <th className="aw-th-sub">IN</th>
+                  <th className="aw-th-sub">OUT</th>
+                </Fragment>
+              ))}
+            </tr>
+          </thead>
+
+          {employees.map((employee, index) => {
+            const count = Math.max(
+              1,
+              ...workdays.map((day) => sessionsFor(employee, day).length),
+            );
+
+            return (
+              <tbody key={employee.user_id}>
+                {Array.from({ length: count }, (_, row) => (
+                  <tr className="aw-weekly-table__person-row" key={row}>
+                    {row === 0 && (
+                      <>
+                        <td rowSpan={count + 1}>{index + 1}</td>
+                        <td
+                          rowSpan={count + 1}
+                          className="aw-name-cell"
+                          style={{ textAlign: 'center' }}
+                        >
+                          <strong>{employeeName(employee)}</strong>
+                          <small>{employee.employee_no || `ID ${employee.user_id}`}</small>
+                        </td>
+                      </>
+                    )}
+
+                    {workdays.map((day) => {
+                      const session = sessionsFor(employee, day)[row];
+
+                      return (
+                        <Fragment key={day}>
+                          <td>
+                            <SessionDetails
+                              session={session}
+                              direction="in"
+                              day={day}
+                              {...actions}
+                            />
+                          </td>
+                          <td>
+                            <SessionDetails
+                              session={session}
+                              direction="out"
+                              day={day}
+                              {...actions}
+                            />
+                          </td>
+                        </Fragment>
+                      );
+                    })}
+
+                    {row === 0 && (
+                      <>
+                        <td rowSpan={count + 1} className="aw-total-cell">
+                          <WeeklyTotal
+                            employee={employee}
+                            weekendDays={weekendDays}
+                            {...actions}
+                          />
+                        </td>
+                        <td rowSpan={count + 1} className="aw-remarks-cell">
+                          <RemarksContent employee={employee} {...remarks} />
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+
+                <tr className="aw-weekly-table__daily-row">
+                  {workdays.map((day) => (
+                    <td colSpan={2} key={day}>
+                      <DailyTotal employee={employee} day={day} />
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            );
+          })}
+        </table>
+      </div>
+
+      {!employees.length && (
+        <div className="aw-report-empty">
+          No employees found for this pay week.
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function AdminAttendancePage() {
+  const { user } = useAuth();
+  const { showToast } = useToast();
+  const canManage = hasPermission(user, 'attendance.manage');
+  const canClockOut = hasPermission(user, 'attendance.clock_out');
+  const [params, setParams] = useSearchParams();
+
+  const weekStart = weekWednesday(params.get('week'));
+  const weekEnd = moveDate(weekStart, 6);
+
+  const [query, setQuery] = useState('');
+  const [version, setVersion] = useState(0);
+  const [result, setResult] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [selected, setSelected] = useState(null);
+
+  const current = result?.week === weekStart && result?.version === version;
+  const report = current ? result.report : null;
+  const loading = !current;
+  const error = current ? result.error : null;
+  const reload = () => setVersion((value) => value + 1);
+
+  useEffect(() => {
+    const next = new URLSearchParams(params);
+    next.delete('view');
+    next.delete('status');
+    next.set('week', weekStart);
+
+    if (next.toString() !== params.toString()) {
+      setParams(next, { replace: true });
+    }
+  }, [params, setParams, weekStart]);
+
+  useEffect(() => {
+    let active = true;
+
+    adminApi.weeklyAttendanceReport({ weekStart })
+      .then((data) => {
+        if (
+          !isDate(data?.start_date) ||
+          data.start_date !== weekStart ||
+          data.end_date !== moveDate(weekStart, 6) ||
+          !Array.isArray(data.employees)
+        ) {
+          throw new Error('Unexpected weekly report response.');
+        }
+
+        if (active) {
+          setResult({
+            week: weekStart,
+            version,
+            report: data,
+            error: null,
+          });
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setResult({
+            week: weekStart,
+            version,
+            report: null,
+            error,
+          });
         }
       });
-    });
-    return result.slice(0, 50);
-  }, [users]);
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return records;
-    return records.filter((record) => {
-      const user = userMap[record.user_id] || {};
-      return `${user.full_name || ''} ${user.employee_no || ''} ${user.username || ''} ${record.status || ''}`
+    return () => { active = false; };
+  }, [weekStart, version]);
+
+  const employees = useMemo(() => {
+    const term = query.trim().toLowerCase();
+
+    return (report?.employees || []).filter((person) =>
+      [person.full_name, person.employee_no, person.department]
+        .filter(Boolean)
+        .join(' ')
         .toLowerCase()
-        .includes(q);
+        .includes(term),
+    );
+  }, [report, query]);
+
+  const suggestions = useMemo(() => {
+    const seen = new Set();
+
+    return (report?.employees || [])
+      .flatMap((person) => [
+        [person.full_name, person.employee_no || 'Employee'],
+        [person.employee_no, 'Employee number'],
+      ])
+      .filter(([value]) => {
+        const key = String(value || '').trim().toLowerCase();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 50)
+      .map(([title, subtitle], index) => ({
+        id: `employee-${index}`,
+        title,
+        subtitle,
+      }));
+  }, [report]);
+
+  function selectWeek(value) {
+    const next = new URLSearchParams(params);
+    next.delete('view');
+    next.delete('status');
+    next.set('week', weekWednesday(value));
+    setParams(next);
+  }
+
+  function openRemarks(employee) {
+    setEditing({
+      ...employee,
+      weekStartDate: weekStart,
     });
-  }, [records, query, userMap]);
+    setDraft(employee.remarks || '');
+  }
 
-  const columns = useMemo(() => [
-    {
-      key: 'employee',
-      header: 'Employee',
-      render: (record) => {
-        const user = userMap[record.user_id] || {};
-        const name = user.full_name || user.username || `Employee #${record.user_id}`;
-        return (
-          <div className="table-person">
-            <UserAvatar name={name} size="sm" />
-            <div><strong>{name}</strong><span>{user.employee_no || user.position || `User ID ${record.user_id}`}</span></div>
-          </div>
-        );
-      },
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      render: (record) => <StatusBadge status={record.status}>{record.status === 'missing_clock_out' ? 'Missing Clock Out' : record.status}</StatusBadge>,
-    },
-    {
-      key: 'check_in_at',
-      header: 'Clock In',
-      render: (record) => <span className="table-time"><Clock3 size={14} />{formatSydneyDateTime(record.check_in_at)}</span>,
-    },
-    {
-      key: 'check_out_at',
-      header: 'Clock Out',
-      render: (record) => <span className="table-time"><Clock3 size={14} />{formatSydneyDateTime(record.check_out_at)}</span>,
-    },
-    {
-      key: 'check_in_distance',
-      header: 'In Distance',
-      render: (record) => <span className="table-inline"><MapPin size={14} />{formatMetres(record.check_in_distance)}</span>,
-    },
-    {
-      key: 'check_out_distance',
-      header: 'Out Distance',
-      render: (record) => <span className="table-inline"><MapPin size={14} />{formatMetres(record.check_out_distance)}</span>,
-    },
-    canClockOut && {
-      key: 'actions',
-      header: 'Action',
-      render: (record) => {
-        const ActionIcon = record.check_out_at ? Settings2 : LogOut;
-        const label = record.check_out_at ? 'Manage attendance' : 'Clock out attendance';
-        return (
-          <IconButton label={label} onClick={() => setSelected(record)}>
-            <ActionIcon size={16} />
-          </IconButton>
-        );
-      },
-    },
-  ].filter(Boolean), [userMap, canClockOut]);
+  async function saveRemarks(clear = false) {
+    if (!editing || saving || !canManage) return;
+    const text = draft.trim();
 
-  function replaceRecord(updated) {
-    setRecords((items) => items.map((item) => item.id === updated.id ? updated : item));
+    if (!clear && (!text || text.length > 5000)) {
+      showToast('Enter 1–5,000 characters or use Clear remarks.', {
+        type: 'error',
+      });
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      if (clear) {
+        await adminApi.deleteWeeklyRemark(
+          editing.user_id,
+          editing.weekStartDate,
+        );
+      } else {
+        await adminApi.saveWeeklyRemark({
+          userId: editing.user_id,
+          weekStartDate: editing.weekStartDate,
+          remarks: text,
+        });
+      }
+
+      showToast(clear ? 'Remarks cleared.' : 'Remarks saved.', {
+        type: 'success',
+      });
+
+      setEditing(null);
+      reload();
+    } catch (error) {
+      showToast(error.message || 'Unable to save remarks.', {
+        type: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <PageTransition className="page">
-      <PageHeader
-        eyebrow="Organisation attendance"
-        title="Attendance Management"
-        subtitle="Live and historical attendance sessions across AMPEC. Administrative clock-out remains available when required."
-      />
+    <PageTransition className="page aw-attendance-page">
+      <style>{`
+        @media screen {
+          .aw-attendance-page .aw-sheet__heading {
+            display: none !important;
+          }
 
-      <div className="admin-toolbar">
-        <SearchBox value={query} onChange={setQuery} placeholder="Search employee name, number or username…" suggestions={searchSuggestions} />
-        <div className="filter-row">
-          <Filter size={16} />
-          {['all', 'checked_in', 'checked_out', 'missing_clock_out'].map((item) => (
-            <FilterChip key={item} active={status === item} onClick={() => setStatus(item)}>
-              {item === 'all' ? 'All' : item.replaceAll('_', ' ')}
-            </FilterChip>
-          ))}
+          .aw-attendance-page .aw-sheet__table-wrap {
+            display: block !important;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+            overscroll-behavior-x: contain;
+          }
+
+          .aw-attendance-page .aw-weekly-table {
+            display: table !important;
+            width: 100%;
+            min-width: 960px;
+            table-layout: fixed;
+          }
+
+          .aw-attendance-page .aw-sheet {
+            padding: clamp(10px, 1.4vw, 20px) !important;
+          }
+        }
+      `}</style>
+
+      <section className="aw-toolbar aw-no-print" aria-label="Weekly timesheet controls">
+        <div className="aw-toolbar__period">
+          <CalendarDays size={20} />
+          <div>
+            <small>Weekly attendance</small>
+            <strong>{periodLabel(weekStart, weekEnd)}</strong>
+            <span>Wednesday – Tuesday · Sydney time</span>
+          </div>
         </div>
+
+        <div className="aw-toolbar__controls">
+          <button
+            type="button"
+            aria-label="Previous week"
+            title="Previous week"
+            onClick={() => selectWeek(moveDate(weekStart, -7))}
+          >
+            <ChevronLeft size={18} />
+          </button>
+
+          <label className="aw-date-picker">
+            Select date
+            <input
+              type="date"
+              value={weekStart}
+              onChange={(event) => {
+                if (isDate(event.target.value)) {
+                  selectWeek(event.target.value);
+                }
+              }}
+            />
+          </label>
+
+          <button
+            type="button"
+            aria-label="Next week"
+            title="Next week"
+            onClick={() => selectWeek(moveDate(weekStart, 7))}
+          >
+            <ChevronRight size={18} />
+          </button>
+
+          <Button
+            variant="soft"
+            size="sm"
+            onClick={() => selectWeek(sydneyDate())}
+          >
+            This week
+          </Button>
+
+          <button
+            type="button"
+            aria-label="Refresh report"
+            title="Refresh report"
+            disabled={loading}
+            onClick={reload}
+          >
+            <RefreshCw size={16} />
+          </button>
+
+          <Button
+            size="sm"
+            icon={Printer}
+            disabled={loading || !report || !!error}
+            onClick={() => window.print()}
+          >
+            Print / Save PDF
+          </Button>
+        </div>
+
+        <div style={{ flex: '1 1 100%', minWidth: 0 }}>
+          <SearchBox
+            value={query}
+            onChange={setQuery}
+            placeholder="Search employee name or number…"
+            suggestions={suggestions}
+          />
+        </div>
+      </section>
+
+      <div className="aw-report-region" aria-busy={loading}>
+        {loading ? (
+          <div
+            className="aw-report-state"
+            aria-busy="true"
+            aria-label="Loading weekly timesheet"
+          >
+            <div className="aw-report-skeleton" />
+            {Array.from({ length: 6 }, (_, i) => (
+              <div
+                key={i}
+                className="aw-report-skeleton aw-report-skeleton--row"
+              />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="aw-report-state" role="alert">
+            <strong>Unable to load the weekly timesheet</strong>
+            <p>
+              {error.message || 'Request failed.'}
+              {error.status === 404
+                ? ' Check that the API origin points to the updated backend.'
+                : ''}
+            </p>
+            <Button
+              size="sm"
+              variant="soft"
+              icon={RefreshCw}
+              onClick={reload}
+            >
+              Retry
+            </Button>
+          </div>
+        ) : report && (
+          <WeeklySheet
+            report={report}
+            employees={employees}
+            canEdit={canManage}
+            onEdit={openRemarks}
+            canClockOut={canClockOut}
+            onClockOut={setSelected}
+          />
+        )}
       </div>
 
-      <ResponsiveDataTable
-        columns={columns}
-        rows={visible}
-        loading={loading}
-        error={loadError}
-        onRetry={() => load(true)}
-        emptyIcon={Search}
-        emptyTitle="No attendance found"
-        emptyMessage="Try another status or search."
-        className="responsive-data--attendance"
-      />
+      <Modal
+        open={!!editing}
+        onClose={() => {
+          if (!saving) setEditing(null);
+        }}
+        title="Weekly remarks"
+        subtitle={editing
+          ? `${employeeName(editing)} · ${periodLabel(
+              editing.weekStartDate,
+              moveDate(editing.weekStartDate, 6),
+            )}`
+          : undefined}
+        footer={
+          <>
+            {editing?.remarks && (
+              <Button
+                variant="ghost"
+                disabled={saving}
+                onClick={() => saveRemarks(true)}
+              >
+                Clear remarks
+              </Button>
+            )}
+            <Button
+              variant="soft"
+              disabled={saving}
+              onClick={() => setEditing(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              icon={Save}
+              loading={saving}
+              onClick={() => saveRemarks()}
+            >
+              Save remarks
+            </Button>
+          </>
+        }
+      >
+        <TextArea
+          label="Remarks"
+          rows={5}
+          maxLength={5000}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          disabled={saving}
+          hint={`${draft.length}/5000 characters`}
+        />
+      </Modal>
 
-      <InfiniteLoadTrigger error={loadError}
-        hasMore={hasMore}
-        loading={moreLoading}
-        onLoadMore={() => load(false)}
-        endLabel={records.length ? 'All attendance records loaded.' : 'No attendance records.'}
+      <ClockOutModal
+        open={canClockOut && !!selected}
+        record={selected}
+        onClose={() => setSelected(null)}
+        onSaved={reload}
       />
-
-      <ClockOutModal open={canClockOut && Boolean(selected)} record={selected} onClose={() => setSelected(null)} onSaved={replaceRecord} />
     </PageTransition>
   );
 }

@@ -896,3 +896,25 @@ html { min-width: 0; font-size: 16px; text-rendering: auto; -webkit-font-smoothi
 :root[data-theme] .app-topbar { opacity: 1 !important; animation: sculpted-header-enter 220ms ease-out both; }
 @keyframes sculpted-sidebar-enter { from { transform: translateX(-6px); } to { transform: none; } }
 @keyframes sculpted-header-enter { from { transform: translateY(-5px); } to { transform: none; } }
+
+/* Weekly timesheet printing: neutralise themed page backgrounds only for
+   the attendance print view. Keep all on-screen appearance preferences intact. */
+@media print {
+  :root[data-theme] body:has(#aw-print-sheet) {
+    background: #fff !important;
+    color: #1d2934 !important;
+  }
+
+  :root[data-theme] body:has(#aw-print-sheet) #root {
+    background: transparent !important;
+  }
+
+  :root[data-theme] body:has(#aw-print-sheet) :is(
+    .animated-bg,
+    .workspace-ambient,
+    .silver-background__image,
+    .silver-background__veil
+  ) {
+    display: none !important;
+  }
+}
