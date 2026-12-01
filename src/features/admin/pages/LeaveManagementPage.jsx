@@ -1,7 +1,7 @@
 import { usePageRequest } from '../../../hooks/usePageRequest';
 import { mergeUniqueRecords } from '../../../utils/pagedRecords';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Check, Download, Eye, FileBadge2, Search, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarDays, Check, Download, Eye, FileBadge2, Printer, X } from 'lucide-react';
 import { adminApi } from '../../../api/adminApi';
 import { PageTransition } from '../../../components/animation/PageTransition';
 import { Button } from '../../../components/common/Button';
@@ -23,6 +23,127 @@ import { titleCase } from '../../../utils/formatters';
 
 const FILTERS = ['pending', 'approved', 'rejected', 'cancelled', 'all'];
 
+function matchesLeaveSearch(item, term) {
+  if (!term) return true;
+  const applicant = item.applicant || {};
+  return [
+    applicant.full_name, applicant.employee_no, applicant.username,
+    applicant.department, applicant.position, item.leave_type,
+    item.reason, item.status,
+  ].filter(Boolean).join(' ').toLowerCase().includes(term);
+}
+
+async function fetchPrintableLeaves(status, term, isCancelled, onProgress) {
+  const records = new Map();
+  const cursors = new Set();
+  let cursorId;
+  while (!isCancelled()) {
+    const data = await adminApi.leaveRequests({
+      status: status === 'all' ? undefined : status,
+      limit: 50,
+      cursorId,
+    });
+    if (isCancelled()) return null;
+    if (!Array.isArray(data?.items) || typeof data.has_more !== 'boolean') {
+      throw new Error('Unexpected leave report response.');
+    }
+    for (const item of data.items) {
+      if (item.id == null) throw new Error('A leave record is missing its ID.');
+      if (matchesLeaveSearch(item, term)) records.set(String(item.id), item);
+    }
+    onProgress(records.size);
+    if (!data.has_more) return [...records.values()];
+    const next = data.next_cursor_id;
+    if (next == null || cursors.has(String(next)) || !data.items.length) {
+      throw new Error('Unable to load all leave requests. Please retry.');
+    }
+    cursors.add(String(next));
+    cursorId = next;
+  }
+  return null;
+}
+
+function renderLeavePrintReport(printWindow, records, status, term) {
+  const doc = printWindow.document;
+  doc.title = 'AMPEC - Leave Management Report';
+  const style = doc.createElement('style');
+  style.textContent = `
+    @page { size: A4 landscape; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { margin: 24px; font: 13px/1.45 Arial, sans-serif; color: #243746; background: #fff; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; border-bottom: 2px solid #0d766e; padding-bottom: 12px; margin-bottom: 14px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    p { margin: 4px 0; }
+    .brand { font-size: 18px; font-weight: 800; color: #075e58; }
+    .meta { color: #526675; font-size: 12px; }
+    .controls { margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+    button { border: 1px solid #0d766e; border-radius: 7px; padding: 8px 14px; background: #0d766e; color: #fff; font: inherit; cursor: pointer; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; }
+    th, td { border: 1px solid #aebfc8; padding: 9px 6px; text-align: center; vertical-align: middle; overflow-wrap: anywhere; }
+    th { background: #e4f1ef; color: #254b50; font-weight: 700; }
+    td { background: #fff; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    .empty { padding: 20px; }
+    @media print {
+      body { margin: 0; font-size: 9pt; }
+      .controls { display: none !important; }
+      .table-wrap { overflow: visible; }
+      table { min-width: 0; }
+      th, td { padding: 5pt 4pt; }
+      header { break-after: avoid; }
+      * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
+  `;
+  doc.head.replaceChildren(style);
+  doc.title = 'AMPEC - Leave Management Report';
+  doc.body.replaceChildren();
+  function add(parent, tag, text, className) {
+    const element = doc.createElement(tag);
+    if (text != null) element.textContent = String(text);
+    if (className) element.className = className;
+    parent.appendChild(element);
+    return element;
+  }
+  const controls = add(doc.body, 'div', null, 'controls');
+  const printButton = add(controls, 'button', 'Print / Save PDF');
+  printButton.type = 'button';
+  printButton.onclick = () => printWindow.print();
+  const header = add(doc.body, 'header');
+  const heading = add(header, 'div');
+  add(heading, 'h1', 'Leave Management Report');
+  add(heading, 'p', `Status: ${titleCase(status)} | Requests: ${records.length}${term ? ' | Search applied' : ''}`, 'meta');
+  add(heading, 'p', `Generated: ${formatSydneyDateTime(new Date().toISOString())} (Sydney time)`, 'meta');
+  add(header, 'div', 'AMPEC Technologies', 'brand');
+  const wrap = add(doc.body, 'div', null, 'table-wrap');
+  const table = add(wrap, 'table');
+  const headers = ['No.', 'Employee', 'Employee No.', 'Department', 'Start Date', 'End Date', 'Leave Type', 'Days', 'Certificate', 'Status'];
+  const widths = [4, 16, 10, 11, 10, 10, 14, 5, 10, 10];
+  const colgroup = add(table, 'colgroup');
+  widths.forEach((width) => { add(colgroup, 'col').style.width = `${width}%`; });
+  const headerRow = add(add(table, 'thead'), 'tr');
+  headers.forEach((label) => { add(headerRow, 'th', label).scope = 'col'; });
+  const tbody = add(table, 'tbody');
+  records.forEach((item, index) => {
+    const applicant = item.applicant || {};
+    const leaveType = [titleCase(item.leave_type || ''), item.other_leave_type].filter(Boolean).join(' - ');
+    const row = add(tbody, 'tr');
+    [
+      index + 1,
+      applicant.full_name || applicant.username || `User #${item.user_id}`,
+      applicant.employee_no || '—', applicant.department || '—',
+      formatSydneyDate(item.start_date), formatSydneyDate(item.end_date),
+      leaveType || '—', item.total_days ?? '—',
+      titleCase(item.certificate_status || '') || '—', titleCase(item.status || '') || '—',
+    ].forEach((value) => add(row, 'td', value));
+  });
+  if (!records.length) {
+    const cell = add(add(tbody, 'tr'), 'td', 'No leave requests match the selected filters.', 'empty');
+    cell.colSpan = headers.length;
+  }
+}
+
 export default function LeaveManagementPage() {
   const pageRequests = usePageRequest();
   const { showToast } = useToast();
@@ -41,6 +162,8 @@ export default function LeaveManagementPage() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [printing, setPrinting] = useState(false);
+  const printFlight = useRef(null);
   const debouncedSearch = useDebounce(search, 250).trim().toLowerCase();
 
   const load = useCallback(async ({ append = false } = {}) => {
@@ -102,22 +225,52 @@ export default function LeaveManagementPage() {
     return result.slice(0, 40);
   }, [items]);
 
-  const visible = useMemo(() => {
-    if (!debouncedSearch) return items;
-    return items.filter((item) => {
-      const applicant = item.applicant || {};
-      return [
-        applicant.full_name,
-        applicant.employee_no,
-        applicant.username,
-        applicant.department,
-        applicant.position,
-        item.leave_type,
-        item.reason,
-        item.status,
-      ].filter(Boolean).join(' ').toLowerCase().includes(debouncedSearch);
-    });
-  }, [items, debouncedSearch]);
+  const visible = useMemo(() => items.filter((item) => matchesLeaveSearch(item, debouncedSearch)), [items, debouncedSearch]);
+
+  useEffect(() => () => {
+    printFlight.current?.close();
+    printFlight.current = null;
+  }, []);
+
+  async function printLeaveRequests() {
+    if (printFlight.current) return;
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      showToast('Please allow pop-ups to print the leave report.', { type: 'error' });
+      return;
+    }
+    printFlight.current = printWindow;
+    setPrinting(true);
+    const term = search.trim().toLowerCase();
+    const isCancelled = () => printWindow.closed || printFlight.current !== printWindow;
+    try {
+      printWindow.opener = null;
+      const doc = printWindow.document;
+      doc.title = 'Preparing leave report';
+      doc.body.textContent = 'Loading all matching leave requests…';
+      const records = await fetchPrintableLeaves(status, term, isCancelled, (count) => {
+        doc.body.textContent = `Preparing leave report… ${count} matching requests loaded.`;
+      });
+      if (isCancelled() || !records) return;
+      renderLeavePrintReport(printWindow, records, status, term);
+      try {
+        printWindow.focus();
+        printWindow.print();
+      } catch {
+        // The report has its own Print button if automatic printing is blocked.
+      }
+    } catch (error) {
+      if (!isCancelled()) {
+        printWindow.close();
+        showToast(error.message || 'Unable to prepare the leave report.', { type: 'error' });
+      }
+    } finally {
+      if (printFlight.current === printWindow) {
+        printFlight.current = null;
+        setPrinting(false);
+      }
+    }
+  }
 
   const columns = useMemo(() => [
     {
@@ -205,9 +358,12 @@ export default function LeaveManagementPage() {
         subtitle="Review requests, certificates and employee leave dates"
       />
 
-      <div className="admin-toolbar">
+      <div className="admin-toolbar" style={{ flexWrap: 'wrap' }}>
         <SearchBox value={search} onChange={setSearch} placeholder="Search employee, department, leave type..." suggestions={searchSuggestions} />
         <div className="chip-row">{FILTERS.map((item) => <FilterChip key={item} active={status === item} onClick={() => setStatus(item)}>{titleCase(item)}</FilterChip>)}</div>
+        <Button icon={Printer} loading={printing} disabled={printing} onClick={printLeaveRequests}>
+          Print / Save PDF
+        </Button>
       </div>
 
       <ResponsiveDataTable

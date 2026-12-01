@@ -1183,3 +1183,124 @@ html .location-panel__empty { min-height: clamp(230px,40svh,380px); }
   width: 12px;
   height: 12px;
 }
+
+/* Approved leave in the weekly timesheet. */
+.aw-attendance-page .aw-weekly-table td.aw-leave-cell {
+  background: var(--surface-soft);
+  padding: 8px 4px;
+  text-align: center;
+  vertical-align: middle;
+}
+.aw-attendance-page .aw-leave-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.aw-attendance-page .aw-leave-badge {
+  --aw-leave-bg: #f2ecfc;
+  --aw-leave-border: #d9c9ef;
+  --aw-leave-ink: #69419a;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--aw-leave-border);
+  border-radius: 7px;
+  background: var(--aw-leave-bg);
+  color: var(--aw-leave-ink);
+  text-align: center;
+  line-height: 1.3;
+  break-inside: avoid;
+}
+.aw-attendance-page .aw-leave-badge--annual {
+  --aw-leave-bg: #e6f0ff;
+  --aw-leave-border: #b7d0f2;
+  --aw-leave-ink: #2058a4;
+}
+.aw-attendance-page .aw-leave-badge--sick {
+  --aw-leave-bg: #fff1df;
+  --aw-leave-border: #f0d2a8;
+  --aw-leave-ink: #925318;
+}
+.aw-attendance-page .aw-leave-badge strong,
+.aw-attendance-page .aw-leave-badge small {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  color: var(--aw-leave-ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.aw-attendance-page .aw-leave-badge strong { font-size: .82rem; font-weight: 800; }
+.aw-attendance-page .aw-leave-badge small { font-size: .65rem; font-weight: 600; }
+.aw-attendance-page .aw-weekly-table__daily-row .aw-leave-content,
+.aw-attendance-page .aw-total-cell .aw-leave-content { margin-top: 5px; }
+.aw-attendance-page .aw-leave-conflict {
+  margin: 2px 0 0;
+  color: #a33c22;
+  font-size: .62rem;
+  font-weight: 700;
+  white-space: normal;
+}
+[data-theme='dark'] .aw-attendance-page .aw-leave-badge {
+  --aw-leave-bg: #382e4c;
+  --aw-leave-border: #65517f;
+  --aw-leave-ink: #e2cdfb;
+}
+[data-theme='dark'] .aw-attendance-page .aw-leave-badge--annual {
+  --aw-leave-bg: #243c58;
+  --aw-leave-border: #43648b;
+  --aw-leave-ink: #b5d4ff;
+}
+[data-theme='dark'] .aw-attendance-page .aw-leave-badge--sick {
+  --aw-leave-bg: #493525;
+  --aw-leave-border: #805b38;
+  --aw-leave-ink: #f9d1a0;
+}
+[data-theme='dark'] .aw-attendance-page .aw-leave-conflict { color: #ffbd9d; }
+@media print {
+  .aw-attendance-page .aw-weekly-table td.aw-leave-cell { background: #f4f8fb !important; }
+  .aw-attendance-page .aw-leave-badge {
+    --aw-leave-bg: #f2ecfc !important;
+    --aw-leave-border: #d9c9ef !important;
+    --aw-leave-ink: #69419a !important;
+    padding: 3pt 4pt !important;
+    gap: 1.5pt !important;
+    border: .6pt solid var(--aw-leave-border) !important;
+    border-radius: 3pt !important;
+    background: var(--aw-leave-bg) !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .aw-attendance-page .aw-leave-badge--annual {
+    --aw-leave-bg: #e6f0ff !important;
+    --aw-leave-border: #b7d0f2 !important;
+    --aw-leave-ink: #2058a4 !important;
+  }
+  .aw-attendance-page .aw-leave-badge--sick {
+    --aw-leave-bg: #fff1df !important;
+    --aw-leave-border: #f0d2a8 !important;
+    --aw-leave-ink: #925318 !important;
+  }
+  .aw-attendance-page .aw-leave-badge strong,
+  .aw-attendance-page .aw-leave-badge small {
+    color: var(--aw-leave-ink) !important;
+    white-space: normal !important;
+    margin: 0 !important;
+  }
+  .aw-attendance-page .aw-leave-badge strong { font-size: 7.5pt !important; }
+  .aw-attendance-page .aw-leave-badge small { font-size: 6.5pt !important; }
+  .aw-attendance-page .aw-leave-conflict { color: #a33c22 !important; font-size: 6pt !important; }
+  .aw-attendance-page .aw-sheet .aw-no-print,
+  .aw-attendance-page .aw-sheet .aw-no-print * { display: none !important; }
+}
