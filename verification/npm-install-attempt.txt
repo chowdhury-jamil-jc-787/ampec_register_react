@@ -1,5 +1,0 @@
-Command: npm install --offline --ignore-scripts --no-audit --no-fund
-Result: exit 1
-
-ENOTCACHED: @vitejs/plugin-react was not available in the offline npm cache.
-No dependency installation succeeded.

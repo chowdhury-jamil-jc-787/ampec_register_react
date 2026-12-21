@@ -18,11 +18,13 @@ export function AdminLayout() {
       { to: '/admin/attendance', label: 'Attendance', icon: Clock3, permission: 'attendance.view' },
       { to: '/admin/guests', label: 'Guests', icon: BadgeCheck, permission: 'guests.view' },
       { to: '/admin/leave', label: 'Leave', icon: CalendarHeart, permission: 'leave.view' },
+      { to: '/admin/teams', label: 'Teams', icon: UsersRound, permission: 'teams.view' },
       { to: '/admin/people', label: 'Workforce', icon: UsersRound, permissions: ['users.view', 'shifts.view', 'shift_assignments.view', 'shift_overrides.view'] },
     ] },
     { label: 'System', items: [
       { to: '/admin/permissions', label: 'Role Permissions', shortLabel: 'Access', icon: KeyRound, permission: 'permissions.view' },
       { to: '/admin/audit', label: 'Audit Trail', shortLabel: 'Audit', icon: Activity, adminOnly: true },
+      { to: '/employee/leave', label: 'My Leave', icon: CalendarHeart },
       { to: '/admin/profile', label: 'Profile', icon: UserRound },
     ] },
   ].map((section) => ({

@@ -236,7 +236,7 @@ export function WeeklyRoster({
           <span><CheckCircle2 size={12} />Present</span>
           <span><Radio size={12} />On Site</span>
         </div>
-        <small>Use Manage to update a single day.</small>
+        {onEditSchedule && <small>Use Manage to edit a day or Add Schedule for a date range.</small>}
       </div>
 
       {error && <div className="data-error-state" role="alert">
@@ -253,7 +253,7 @@ export function WeeklyRoster({
             <table className="roster-table roster-table--bordered">
               <thead>
                 <tr>
-                  <th>Employee</th>
+                  <th>Operator</th>
                   {headers.map((day, index) => {
                     const isToday = day?.date === today;
                     return (
@@ -269,7 +269,7 @@ export function WeeklyRoster({
                   const attendance = attendanceMap.get(String(operator?.user_id));
                   return (
                     <tr key={operator?.user_id || operatorIndex}>
-                      <td data-label="Employee">
+                      <td data-label="Operator">
                         <div className="roster-person"><UserAvatar name={employeeName(operator)} size="sm" /><div><strong>{employeeName(operator)}</strong><span>{employeeMeta(operator)}</span></div></div>
                       </td>
                       {headers.map((headerDay, dayIndex) => {
@@ -301,8 +301,8 @@ export function WeeklyRoster({
       )}
       {!loading && !error && operators.length > 0 && <InfiniteLoadTrigger
         hasMore={hasMore} loading={appending} onLoadMore={appendOperators}
-        loadingLabel="Rendering more employees..."
-        endLabel={`All ${operators.length} employees shown for this week.`}
+        loadingLabel="Rendering more operators..."
+        endLabel={`${operators.length} operator${operators.length===1?'':'s'} shown for this week.`}
       />}
     </MotionCard>
   );

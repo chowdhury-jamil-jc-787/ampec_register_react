@@ -9,7 +9,7 @@ import { Button } from '../../../components/common/Button';
 import { useAuth } from '../../../hooks/useAuth';
 import { useGeolocation } from '../../../hooks/useGeolocation';
 import { useSydneyClock } from '../../../hooks/useSydneyClock';
-import { formatSydneyTime, parseApiDate, secondsToDisplay } from '../../../utils/dateTime';
+import { formatSydneyTime, todaySydneyISO, secondsToDisplay } from '../../../utils/dateTime';
 import { AttendanceStats } from '../components/AttendanceStats';
 import { HoldClockButton } from '../components/HoldClockButton';
 import { LocationPanel } from '../components/LocationPanel';
@@ -23,6 +23,7 @@ export default function AttendancePage() {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const today=todaySydneyISO();
   const generation = useRef(0);
   const load = useCallback(async () => {
     const request = ++generation.current;
@@ -30,11 +31,11 @@ export default function AttendancePage() {
     try {
       const [statusData, historyData] = await Promise.all([attendanceApi.status(), attendanceApi.history({ limit: 1 })]);
       if (request !== generation.current) return;
-      setStatus(statusData); setSummary(historyData.items?.[0] || null);
+      setStatus(statusData); setSummary({...historyData.items?.find(d=>d.date===today),loadedAt:Date.now()});
     } catch (err) {
       if (request === generation.current) setError(err.message || 'Unable to load your attendance.');
     } finally { if (request === generation.current) setLoading(false); }
-  }, []);
+  }, [today]);
   useEffect(() => { load(); return () => { generation.current += 1; }; }, [load, outlet.refreshSignal]);
   useEffect(() => { refreshLocation().catch(() => {}); }, [refreshLocation]);
   const checkedIn = Boolean(status?.checked_in ?? outlet.checkedIn);
@@ -42,8 +43,8 @@ export default function AttendancePage() {
   const liveWorked = useMemo(() => {
     const base = Number(summary?.total_worked_seconds || 0);
     if (!checkedIn || !active?.check_in_at) return summary?.total_worked_display || secondsToDisplay(base);
-    const start = parseApiDate(active.check_in_at);
-    return start ? secondsToDisplay(base + Math.max(0, Math.floor((now.getTime() - start.getTime()) / 1000))) : secondsToDisplay(base);
+    // The API total already includes elapsed time on the open session.
+    return secondsToDisplay(base + (summary?.currently_checked_in ? Math.max(0,Math.floor((now.getTime()-summary.loadedAt)/1000)):0));
   }, [summary, checkedIn, active, now]);
   const adjustedSummary = { ...(summary || {}), total_worked_display: liveWorked };
   function changed(next, message) {

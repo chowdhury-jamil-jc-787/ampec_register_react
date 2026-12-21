@@ -1,12 +1,32 @@
-import { ACCESS_PAGES, USER_ROLES } from '../config/appConstants';
-import { isSelfClockExemptUser } from './userAccess';
+import { USER_ROLES } from '../config/appConstants';
+
+export function eligible(role, code) {
+  if (!['admin', 'employee', 'operator'].includes(role) || code === 'attendance.clock_out') return false;
+  if (['users.edit', 'users.create', 'users.delete'].includes(code)) return role === 'admin';
+  if (code.startsWith('permissions.') || code === 'teams.manage') return role === 'admin';
+  if (
+    ['attendance.manage', 'shifts.manage', 'shift_assignments.manage', 'shift_overrides.manage'].includes(
+      code,
+    )
+  )
+    return role === 'employee';
+  if (
+    /^(teams|dashboard|attendance|shifts|shift_assignments|shift_overrides|shift_roster)\./.test(code) ||
+    ['leave.approve', 'leave.reject', 'leave.view', 'leave.manage'].includes(code)
+  )
+    return role !== 'operator';
+  return true;
+}
 
 export const ADMIN_SECTIONS = Object.freeze([
   { path: '/admin/dashboard', permission: 'dashboard.view' },
   { path: '/admin/attendance', permission: 'attendance.view' },
   { path: '/admin/guests', permission: 'guests.view' },
   { path: '/admin/leave', permission: 'leave.view' },
-  { path: '/admin/people', permissions: ['users.view', 'shifts.view', 'shift_assignments.view', 'shift_overrides.view'] },
+  {
+    path: '/admin/people',
+    permissions: ['users.view', 'shifts.view', 'shift_assignments.view', 'shift_overrides.view'],
+  },
   { path: '/admin/permissions', permission: 'permissions.view' },
 ]);
 
@@ -38,7 +58,10 @@ export function isOperator(user) {
 // Authorization never comes from access_page, position, or an operator role shortcut.
 export function hasPermission(user, code) {
   if (!user || !code) return false;
-  if (isAdmin(user)) return true; // Admin is permanently granted every code by the backend.
+  if (code === 'users.view' && user.role === 'employee' && !user.permissions?.includes('teams.view'))
+    return false;
+  if (!eligible(user.role, code) || user.is_active === false) return false;
+  if (isAdmin(user)) return true;
   return Array.isArray(user.permissions) && user.permissions.includes(code);
 }
 
@@ -51,21 +74,14 @@ export function hasAllPermissions(user, codes) {
 }
 
 export function firstAllowedAdminPath(user) {
-  const section = ADMIN_SECTIONS.find((item) => item.permission
-    ? hasPermission(user, item.permission)
-    : hasAnyPermission(user, item.permissions));
+  const section = ADMIN_SECTIONS.find((item) =>
+    item.permission ? hasPermission(user, item.permission) : hasAnyPermission(user, item.permissions),
+  );
   return section?.path || null;
 }
 
 export function homePathForUser(user) {
   if (!user) return '/login';
-  const accessPage = String(user.access_page || user.accessPage || '').toLowerCase();
-  const employeeHome = isSelfClockExemptUser(user) ? '/employee/history' : '/employee/attendance';
-  const adminHome = firstAllowedAdminPath(user);
-
-  if (accessPage === ACCESS_PAGES.EMPLOYEE) return employeeHome;
-  if (accessPage === ACCESS_PAGES.ADMIN) return adminHome || (isOperator(user) ? '/operator' : employeeHome);
-  if (isAdmin(user)) return adminHome || '/admin/profile';
-  if (isOperator(user)) return adminHome || '/operator';
-  return employeeHome;
+  if (isOperator(user)) return '/operator';
+  return firstAllowedAdminPath(user) || (isAdmin(user) ? '/admin/profile' : '/employee/profile');
 }

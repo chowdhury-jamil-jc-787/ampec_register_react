@@ -35,7 +35,7 @@ export function MobileBottomNav({ items, centre }) {
         }
         const Icon = item.icon;
         return (
-          <NavLink key={item.to} to={item.to} className={({ isActive }) => `mobile-nav__item ${isActive ? 'is-active' : ''}`}>
+          <NavLink end key={item.to} to={item.to} className={({ isActive }) => `mobile-nav__item ${isActive ? 'is-active' : ''}`}>
             {({ isActive }) => <>
               {isActive && <span className="mobile-nav__indicator" aria-hidden="true" />}
               <Icon size={19} strokeWidth={1.9} />
@@ -51,7 +51,7 @@ export function MobileBottomNav({ items, centre }) {
         {moreOpen && <div className="mobile-nav__more-menu" role="menu">
           {extra.map((item) => {
             const Icon = item.icon;
-            return <NavLink key={item.to} to={item.to} role="menuitem" className={({ isActive }) => `mobile-nav__more-link ${isActive ? 'is-active' : ''}`} onClick={() => setMoreOpen(false)}><Icon size={17}/><span>{item.label}</span></NavLink>;
+            return <NavLink end key={item.to} to={item.to} role="menuitem" className={({ isActive }) => `mobile-nav__more-link ${isActive ? 'is-active' : ''}`} onClick={() => setMoreOpen(false)}><Icon size={17}/><span>{item.label}</span></NavLink>;
           })}
         </div>}
       </div>}

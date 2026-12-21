@@ -2,11 +2,6 @@ export const APP_NAME = 'AMPEC Register';
 export const COMPANY_NAME = 'Ampec Technologies';
 export const COPYRIGHT_YEAR = 2026;
 
-export const SELF_CLOCK_EXEMPT_EMAILS = Object.freeze([
-  'frahman@ampec.com.au',
-  'frahman@totalelectrical.com.au',
-]);
-
 export const USER_ROLES = Object.freeze({
   EMPLOYEE: 'employee',
   OPERATOR: 'operator',

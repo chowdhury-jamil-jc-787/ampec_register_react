@@ -1,46 +1,97 @@
-import { memo, useEffect, useRef, useState } from 'react';
-import { ExternalLink, MapPinned, RefreshCw, WifiOff } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { OFFICE } from '../../../config/apiConfig';
 import { locationLinks } from '../../../utils/locationView';
-import { BrandLoader } from '../../../components/common/BrandLoader';
-import { Button } from '../../../components/common/Button';
 
-export const DeviceLocationMap = memo(function DeviceLocationMap({ location, expanded = false }) {
-  const links = locationLinks(location);
-  const src = links?.embed;
-  const timerRef = useRef(null);
-  const [attempt, setAttempt] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [slow, setSlow] = useState(false);
-  const [offline, setOffline] = useState(() => navigator.onLine === false);
+export function DeviceLocationMap({ location, expanded }) {
+  const host = useRef(null);
+  const layers = useRef(null);
+  const [offline, setOffline] = useState(false);
   useEffect(() => {
-    setLoading(true); setSlow(false);
-    timerRef.current = window.setTimeout(() => { setLoading(false); setSlow(true); }, 14000);
-    return () => window.clearTimeout(timerRef.current);
-  }, [src, attempt]);
-  useEffect(() => {
-    const online = () => { setOffline(false); setAttempt((value) => value + 1); };
-    const off = () => setOffline(true);
-    window.addEventListener('online', online); window.addEventListener('offline', off);
-    return () => { window.removeEventListener('online', online); window.removeEventListener('offline', off); };
+    const map = L.map(host.current, { scrollWheelZoom: true, attributionControl: true });
+    const office = [OFFICE.latitude, OFFICE.longitude];
+    map.setView(office, 18);
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    })
+      .on('tileerror', () => setOffline(true))
+      .on('tileload', () => setOffline(false))
+      .addTo(map);
+    L.circle(office, { radius: OFFICE.radius, color: '#00834f', fillOpacity: 0.14, weight: 2 }).addTo(
+      map,
+    );
+    L.marker(office, {
+      title: 'AMPEC Lidcombe',
+      icon: L.divIcon({
+        className: 'ws-pin',
+        iconSize: [22, 22],
+        iconAnchor: [11, 24],
+        html: '<i></i>',
+      }),
+    })
+      .addTo(map)
+      .bindTooltip('AMPEC Lidcombe');
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(host.current);
+    const state = { map, manual: false, fitting: false };
+    // Preserve a manual zoom until the user chooses Recenter.
+    map.on('zoomstart dragstart', () => {
+      if (!state.fitting) state.manual = true;
+    });
+    layers.current = state;
+    return () => {
+      observer.disconnect();
+      tiles.off();
+      map.remove();
+      layers.current = null;
+    };
   }, []);
-  // Invalid readings are never used to build external URLs.
-  if (!links) return null;
-  return <div className={`device-map device-map--workspace ${expanded ? 'device-map--expanded' : ''}`}>
-    <div className="device-map__viewport">
-      <iframe key={`${src}-${attempt}`} title={expanded ? 'Expanded device location map' : 'Current device location map'}
-        src={src} scrolling="no" loading="eager" referrerPolicy="strict-origin-when-cross-origin"
-        onLoad={() => { window.clearTimeout(timerRef.current); setLoading(false); setSlow(false); }}
-        onError={() => { setLoading(false); setSlow(true); }} />
-      {loading && !offline && <div className="map-frame-loading" role="status"><BrandLoader compact label="Loading your map" /></div>}
-      {(offline || slow) && <div className="map-frame-error" role="status">
-        <WifiOff size={18} /><span>{offline ? 'You are offline. Map imagery is unavailable.' : 'Map taking too long? Retry or open it in a new tab.'}</span>
-        <Button variant="soft" size="sm" icon={RefreshCw} onClick={() => setAttempt((value) => value + 1)}>Retry map</Button>
-      </div>}
+  useEffect(() => {
+    const state = layers.current;
+    const { map } = state;
+    const bounds = L.latLng(OFFICE.latitude, OFFICE.longitude).toBounds(OFFICE.radius * 2);
+    if (location) {
+      const here = [location.latitude, location.longitude];
+      if (!state.marker)
+        state.marker = L.circleMarker(here, {
+          color: 'white',
+          fillColor: '#176aff',
+          fillOpacity: 1,
+          radius: 8,
+          weight: 3,
+        })
+          .addTo(map)
+          .bindTooltip('Your current location');
+      state.marker.setLatLng(here);
+      bounds.extend(here);
+    }
+    if (!state.manual && (!state.started || !map.getBounds().contains(bounds))) {
+      state.fitting = true;
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 19, animate: false });
+      state.fitting = false;
+    }
+    state.started = true;
+  }, [location]);
+  return (
+    <div className={'ws-map ' + (expanded ? 'expanded' : '')}>
+      <div
+        className="ws-map-canvas"
+        ref={host}
+        role="region"
+        aria-label="Office boundary and device location"
+      />
+      <div className="ws-actions">
+        <span className="ws-blue">● Your location</span>
+        <span>📍 AMPEC Lidcombe</span>
+        <span className="ws-green">◯ {OFFICE.radius} m boundary</span>
+        <a href={locationLinks(location || OFFICE).external} target="_blank" rel="noreferrer">
+          Open map ↗
+        </a>
+      </div>
+      {offline && <small>Street tiles unavailable. Location markers still use GPS coordinates.</small>}
     </div>
-    <div className="device-map__bar">
-      <span><MapPinned size={14} /> OpenStreetMap</span>
-      <span className="device-map__help">Drag to explore. Use + / - to zoom.</span>
-      <a href={links.external} target="_blank" rel="noopener noreferrer">Open map <ExternalLink size={14} /></a>
-    </div>
-  </div>;
-});
+  );
+}

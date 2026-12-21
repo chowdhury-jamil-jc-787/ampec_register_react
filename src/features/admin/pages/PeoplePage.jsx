@@ -18,6 +18,7 @@ import { UserAvatar } from '../../../components/common/UserAvatar';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { useToast } from '../../../hooks/useToast';
 import { useAuth } from '../../../hooks/useAuth';
+import { teams, collectPages } from '../../../api/workspaceApi';
 import { hasPermission, WORKFORCE_TABS } from '../../../utils/permissions';
 import { formatSydneyDate } from '../../../utils/dateTime';
 import { titleCase } from '../../../utils/formatters';
@@ -60,11 +61,17 @@ export default function PeoplePage() {
   const refreshGate = usePageRequest();
   const { showToast } = useToast();
   const { user } = useAuth();
-  const can = (code) => hasPermission(user, code);
+  const can = (code) => {
+    if (user.role!=='admin' && ['users.edit','users.create'].includes(code)) return false;
+    if (user.role==='employee' && code==='users.view' && !hasPermission(user,'teams.view')) return false;
+    return hasPermission(user,code);
+  };
   const availableTabs = TABS.filter((item) => can(WORKFORCE_TABS.find((rule) => rule.key === item.key)?.view));
-  const [tab, setTab] = useState('users');
+  const [tab, setTab] = useState(() => availableTabs.find(t=>t.key===new URLSearchParams(window.location.search).get('tab'))?.key || availableTabs[0]?.key || 'users');
   const canCreate = tab === 'users' ? can('users.create') : can(WORKFORCE_TABS.find((rule) => rule.key === tab)?.manage);
   const canManageTab = tab === 'users' ? can('users.edit') : can(WORKFORCE_TABS.find((rule) => rule.key === tab)?.manage);
+  const [operators,setOperators] = useState([]);
+  const [choices,setChoices] = useState([]);
   const [users, setUsers] = useState([]);
   const [userCursor, setUserCursor] = useState(null);
   const [userMore, setUserMore] = useState(false);
@@ -91,7 +98,8 @@ export default function PeoplePage() {
   }, [tab, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadUsers = useCallback(async (append = false) => {
-    if (!can('users.view')) return;
+    // The generic directory endpoint is unscoped. Supervisors use their own team list.
+    if (!can('users.view') || user.role==='employee') return;
     const request = usersGate.begin({ reset: !append, cursor: userCursor });
     if (!request) return;
     try {
@@ -156,7 +164,15 @@ export default function PeoplePage() {
     setLoading(true);
     setLoadError('');
     try {
-      await Promise.all([loadUsers(false), loadShifts(false), loadAssignments(false), loadOverrides(false)]);
+      const [people, options] = await Promise.all([
+        can('teams.view') && user.role === 'employee' ? teams.operators() : [],
+        can('shifts.view') && user.role === 'employee' ? collectPages(cursorId => shiftApi.listShifts({limit:100, cursorId, active:true}), 'next_cursor_id') : [],
+        loadUsers(false), loadShifts(false), loadAssignments(false), loadOverrides(false)]);
+      if (refreshGate.isCurrent(request)) {
+        setOperators(people);
+        setChoices(options);
+        if(user.role==='employee') setUsers(people.map(p=>({...p,role:'operator',is_active:true})));
+      }
     } catch (error) {
       if (!refreshGate.isCurrent(request)) return;
       setLoadError(error.message || 'Unable to load workforce data.');
@@ -184,14 +200,15 @@ export default function PeoplePage() {
     [shifts, query],
   );
 
+  const schedulePeople = user.role === 'employee' ? operators : users;
   const visibleAssignments = useMemo(
-    () => assignments.filter((item) => !query || `${nameOf(users, item.user_id)} ${shiftName(shifts, item.shift_id)}`.toLowerCase().includes(query)),
-    [assignments, users, shifts, query],
+    () => assignments.filter((item) => !query || `${nameOf(schedulePeople, item.user_id)} ${shiftName(shifts, item.shift_id)}`.toLowerCase().includes(query)),
+    [assignments, schedulePeople, shifts, query],
   );
 
   const visibleOverrides = useMemo(
-    () => overrides.filter((item) => !query || `${nameOf(users, item.user_id)} ${shiftName(shifts, item.shift_id)} ${item.override_type} ${item.reason || ''}`.toLowerCase().includes(query)),
-    [overrides, users, shifts, query],
+    () => overrides.filter((item) => !query || `${nameOf(schedulePeople, item.user_id)} ${shiftName(shifts, item.shift_id)} ${item.override_type} ${item.reason || ''}`.toLowerCase().includes(query)),
+    [overrides, schedulePeople, shifts, query],
   );
 
   const userColumns = useMemo(() => [
@@ -201,7 +218,7 @@ export default function PeoplePage() {
       render: (user) => (
         <div className="table-person">
           <UserAvatar name={user.full_name || user.username} size="sm" />
-          <div><strong>{user.full_name || user.username}</strong><span>@{user.username || '—'}</span></div>
+          <div><strong>{user.full_name || user.username}</strong>{user.username && <span>@{user.username}</span>}</div>
         </div>
       ),
     },
@@ -209,7 +226,7 @@ export default function PeoplePage() {
     { key: 'department', header: 'Department', render: (user) => user.department || '—' },
     { key: 'position', header: 'Position', render: (user) => user.position || '—' },
     { key: 'role', header: 'Role', render: (user) => <StatusBadge status={user.role}>{titleCase(user.role)}</StatusBadge> },
-    { key: 'access_page', header: 'Access', render: (user) => <span className="soft-badge"><ShieldCheck size={12} />{titleCase(user.access_page)} UI</span> },
+    user.role!=='employee' && { key: 'access_page', header: 'Access', render: (user) => <span className="soft-badge"><ShieldCheck size={12} />{titleCase(user.access_page)} UI</span> },
     { key: 'status', header: 'Status', render: (user) => <StatusBadge status={user.is_active ? 'active' : 'inactive'}>{user.is_active ? 'Active' : 'Inactive'}</StatusBadge> },
     can('users.edit') && { key: 'actions', header: 'Action', render: (user) => <IconButton label="Edit user" onClick={() => setEditor({ type: 'user', item: user })}><Edit3 size={16} /></IconButton> },
   ].filter(Boolean), [user]);
@@ -232,7 +249,7 @@ export default function PeoplePage() {
   ].filter(Boolean), [user]);
 
   const assignmentColumns = useMemo(() => [
-    { key: 'employee', header: 'Employee', render: (item) => nameOf(users, item.user_id) },
+    { key: 'employee', header: 'Operator', render: (item) => nameOf(schedulePeople, item.user_id) },
     { key: 'shift', header: 'Shift', render: (item) => shiftName(shifts, item.shift_id) },
     {
       key: 'period',
@@ -259,10 +276,10 @@ export default function PeoplePage() {
         </div>
       ),
     },
-  ].filter(Boolean), [users, shifts, user]);
+  ].filter(Boolean), [schedulePeople, shifts, user]);
 
   const overrideColumns = useMemo(() => [
-    { key: 'employee', header: 'Employee', render: (item) => nameOf(users, item.user_id) },
+    { key: 'employee', header: 'Operator', render: (item) => nameOf(schedulePeople, item.user_id) },
     { key: 'override_date', header: 'Date', render: (item) => formatSydneyDate(item.override_date) },
     { key: 'override_type', header: 'Type', render: (item) => <StatusBadge status={item.override_type}>{titleCase(item.override_type)}</StatusBadge> },
     { key: 'shift', header: 'Shift', render: (item) => item.shift_id ? shiftName(shifts, item.shift_id) : '—' },
@@ -277,7 +294,7 @@ export default function PeoplePage() {
         </div>
       ),
     },
-  ].filter(Boolean), [users, shifts, user]);
+  ].filter(Boolean), [schedulePeople, shifts, user]);
 
   function createForTab() {
     if (!canCreate) return;
@@ -359,7 +376,7 @@ export default function PeoplePage() {
       <PageHeader
         eyebrow="Workforce setup"
         title="Users & Shift Management"
-        subtitle="Manage identities, generated shifts, weekly assignments and one-day schedule overrides"
+        subtitle="Manage identities, generated shifts, weekly assignments and schedule overrides"
         actions={(
           <div className="page-action-row">
             {canCreate && <Button size="sm" icon={Plus} onClick={createForTab}>Add {activeTab?.singular}</Button>}
@@ -414,8 +431,8 @@ export default function PeoplePage() {
 
       <UserEditorModal open={Boolean(editor?.type === 'user' && (editor.item ? can('users.edit') : can('users.create')))} user={editor?.item || null} onClose={() => setEditor(null)} onSaved={refreshAll} />
       <ShiftEditorModal open={Boolean(editor?.type === 'shift' && can('shifts.manage'))} shift={editor?.item || null} onClose={() => setEditor(null)} onSaved={refreshAll} />
-      <AssignmentEditorModal open={Boolean(editor?.type === 'assignment' && can('shift_assignments.manage'))} assignment={editor?.item || null} users={users} shifts={shifts} onClose={() => setEditor(null)} onSaved={refreshAll} />
-      <OverrideEditorModal open={Boolean(editor?.type === 'override' && can('shift_overrides.manage'))} override={editor?.item || null} users={users} shifts={shifts} onClose={() => setEditor(null)} onSaved={refreshAll} />
+      <AssignmentEditorModal open={Boolean(editor?.type === 'assignment' && can('shift_assignments.manage'))} assignment={editor?.item || null} users={operators} shifts={choices} onClose={() => setEditor(null)} onSaved={refreshAll} />
+      <OverrideEditorModal open={Boolean(editor?.type === 'override' && can('shift_overrides.manage'))} override={editor?.item || null} users={operators} shifts={choices} onClose={() => setEditor(null)} onSaved={refreshAll} />
 
       <ConfirmDialog
         open={Boolean(confirm) && canManageTab}

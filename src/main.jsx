@@ -10,19 +10,19 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import './styles/index.css';
 
 createRoot(document.getElementById('root')).render(
-  <ErrorBoundary>
-    <ThemeProvider>
-      <AppearanceProvider>
+  <ThemeProvider>
+    <AppearanceProvider>
       <MotionPreferencesProvider>
-        <BrowserRouter>
-          <ToastProvider>
-            <AuthProvider>
-              <AppRouter />
-            </AuthProvider>
-          </ToastProvider>
-        </BrowserRouter>
+        <ErrorBoundary>
+          <BrowserRouter>
+            <ToastProvider>
+              <AuthProvider>
+                <AppRouter />
+              </AuthProvider>
+            </ToastProvider>
+          </BrowserRouter>
+        </ErrorBoundary>
       </MotionPreferencesProvider>
-      </AppearanceProvider>
-    </ThemeProvider>
-  </ErrorBoundary>,
+    </AppearanceProvider>
+  </ThemeProvider>,
 );

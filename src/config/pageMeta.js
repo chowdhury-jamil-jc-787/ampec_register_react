@@ -13,16 +13,20 @@ import {
 } from 'lucide-react';
 
 const PAGE_META = [
+  { match:/^\/operator\/roster/, eyebrow:'My workspace', title:'My Roster', icon:CalendarHeart },
+  { match:/^\/operator\/notifications/, eyebrow:'My workspace', title:'Notifications', icon:Activity },
+  { match:/^\/employee\/leave/, eyebrow:'My workspace', title:'My Leave', icon:CalendarHeart },
+  { match:/^\/admin\/teams/, eyebrow:'Workforce', title:'Teams', icon:UsersRound },
   {
     match: /^\/operator\/?$/,
     eyebrow: 'Operator workspace',
     title: 'Operator Dashboard',
-    description: 'Restricted operational view',
+    description: 'Schedule and attendance',
     icon: MonitorCog,
   },
   {
     match: /^\/admin\/dashboard\/?$/,
-    eyebrow: 'Admin workspace',
+    eyebrow: 'Operations',
     title: 'Dashboard',
     description: 'Live workforce overview',
     icon: LayoutDashboard,
@@ -94,7 +98,7 @@ const PAGE_META = [
     match: /^\/employee\/profile\/?$/,
     eyebrow: 'My workspace',
     title: 'Profile',
-    description: 'Profile and leave requests',
+    description: 'Account information',
     icon: UserRound,
   },
   {

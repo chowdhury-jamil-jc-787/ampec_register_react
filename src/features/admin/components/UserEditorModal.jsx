@@ -121,7 +121,7 @@ export function UserEditorModal({ open, user, onClose, onSaved }) {
       open={open}
       onClose={() => { if (!busy) onClose(); }}
       title={editing ? 'Edit User' : 'Create User'}
-      subtitle="Role controls backend permissions. Access Page controls frontend experience only."
+
       size="lg"
       footer={
         <>

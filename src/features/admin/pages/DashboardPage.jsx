@@ -28,6 +28,7 @@ import { formatSydneyTime, mondayForISO, todaySydneyISO } from '../../../utils/d
 import { LeaveNotifications } from '../components/LeaveNotifications';
 import { OverrideEditorModal } from '../components/OverrideEditorModal';
 import { TodayAttendance } from '../components/TodayAttendance';
+import { collectPages } from '../../../api/workspaceApi';
 import { WeeklyRoster } from '../components/WeeklyRoster';
 
 function addDays(iso, days) {
@@ -91,6 +92,7 @@ export default function DashboardPage() {
   const [rosterLoading, setRosterLoading] = useState(true);
   const [rosterError, setRosterError] = useState('');
   const rosterRequest = useRef(0);
+  const supportVersion = useRef(0);
   const [shifts, setShifts] = useState([]);
   const [overrides, setOverrides] = useState([]);
   const [supportLoading, setSupportLoading] = useState(true);
@@ -141,19 +143,23 @@ export default function DashboardPage() {
   }, [weekStart, showToast, canSeeRoster]);
 
   const loadScheduleSupport = useCallback(async () => {
+    const request=++supportVersion.current;
     if (!canEditRoster) { setSupportLoading(false); return; }
     setSupportLoading(true);
     try {
       const [shiftData, overrideData] = await Promise.all([
-        shiftApi.listShifts({ limit: 100, active: true }),
-        shiftApi.listOverrides({ limit: 100, startDate: weekStart, endDate: addDays(weekStart, 6) }),
+        collectPages(cursorId => shiftApi.listShifts({ cursorId, limit:100, active:true }), 'next_cursor_id'),
+        collectPages(cursorId => shiftApi.listOverrides({cursorId,limit:100,startDate:weekStart,endDate:addDays(weekStart,6)}), 'next_cursor_id'),
       ]);
-      setShifts(shiftData?.items || []);
-      setOverrides(overrideData?.items || []);
+      if(request!==supportVersion.current)return;
+      setShifts(shiftData);
+      setOverrides(overrideData);
     } catch (error) {
+      if(request!==supportVersion.current)return;
+      setShifts([]);setOverrides([]);
       showToast(error.message || 'Unable to load schedule controls.', { type: 'error' });
     } finally {
-      setSupportLoading(false);
+      if(request===supportVersion.current) setSupportLoading(false);
     }
   }, [weekStart, showToast, canEditRoster]);
 
@@ -199,11 +205,11 @@ export default function DashboardPage() {
   function handleCreateSchedule() {
     const firstUser = rosterUsers[0];
     if (!firstUser) {
-      showToast('No employee is available in this roster.', { type: 'info' });
+      showToast('No operator is available in this roster.', { type: 'info' });
       return;
     }
     const firstShift = shifts.find((shift) => shift?.is_active !== false && shift?.is_active !== 0) || shifts[0];
-    setOverrideEditor({ override: null, initialUserId: firstUser.id, initialDate: todaySydneyISO(), initialShiftId: firstShift?.id || null, initialOverrideType: 'off' });
+    setOverrideEditor({ override: null, initialUserId: firstUser.id, initialDate: mondayForISO() === weekStart ? todaySydneyISO() : weekStart, initialShiftId: firstShift?.id || null, initialOverrideType: 'off' });
   }
 
   async function handleEditSchedule({ operator, day }) {
@@ -292,6 +298,7 @@ export default function DashboardPage() {
         subtitle={date}
         actions={(
           <div className="dashboard-head-actions">
+            {can('shift_assignments.view') && <Button size="sm" variant="soft" onClick={()=>navigate('/admin/people?tab=assignments')}>Assignments</Button>}
             {canSeeLeave && <LeaveNotifications fallbackCount={pendingLeave} />}
             <span className="dashboard-refresh-countdown"><Clock3 size={14} />{loading ? 'Updating…' : `Refresh in ${refreshIn}s`}</span>
           </div>

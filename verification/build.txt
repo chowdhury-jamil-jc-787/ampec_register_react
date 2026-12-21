@@ -1,0 +1,75 @@
+> ampec-register-web@1.5.0 build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 2344 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   2.23 kB │ gzip:  1.00 kB
+dist/assets/ampec-waves-CWQFvNqJ.webp            17.70 kB
+dist/assets/loading_icon-tbb_qQSn.svg            22.56 kB │ gzip:  2.36 kB
+dist/assets/ampec_logo-CXOFsVrb.png              31.23 kB
+dist/assets/icon-CPaff9Ni.png                    72.43 kB
+dist/assets/ampec_background-Bz1P66KW.png       310.46 kB
+dist/assets/OperatorDashboardPage-CIGW-MKW.css   15.61 kB │ gzip:  6.46 kB
+dist/assets/index-DNz24f5x.css                  320.91 kB │ gzip: 57.56 kB
+dist/assets/chevron-left-9RC-wAMp.js              0.13 kB │ gzip:  0.15 kB
+dist/assets/search-PPnQEBVu.js                    0.17 kB │ gzip:  0.17 kB
+dist/assets/useDebounce-0QUaSJ1a.js               0.21 kB │ gzip:  0.18 kB
+dist/assets/eye-BGpNV9_0.js                       0.25 kB │ gzip:  0.20 kB
+dist/assets/map-pin-CsWbg8Ck.js                   0.26 kB │ gzip:  0.22 kB
+dist/assets/lock-keyhole-DgLQ14YU.js              0.26 kB │ gzip:  0.22 kB
+dist/assets/StatusBadge-DlRUyH8C.js               0.26 kB │ gzip:  0.22 kB
+dist/assets/triangle-alert-qqTAE4_r.js            0.27 kB │ gzip:  0.22 kB
+dist/assets/pencil-G6uDp08f.js                    0.28 kB │ gzip:  0.23 kB
+dist/assets/FilterChip-DpupUmZC.js                0.28 kB │ gzip:  0.23 kB
+dist/assets/InfoRow-CDlE0_Jn.js                   0.29 kB │ gzip:  0.22 kB
+dist/assets/shield-check-B7O7wcEW.js              0.32 kB │ gzip:  0.25 kB
+dist/assets/printer-Dso-JyZD.js                   0.32 kB │ gzip:  0.24 kB
+dist/assets/save-Dw7466Qv.js                      0.33 kB │ gzip:  0.23 kB
+dist/assets/SplashPage-D2EuQJAO.js                0.37 kB │ gzip:  0.28 kB
+dist/assets/PageTransition-DmyvPiVR.js            0.37 kB │ gzip:  0.27 kB
+dist/assets/guestApi-Dt6VWZlx.js                  0.38 kB │ gzip:  0.21 kB
+dist/assets/building-2-Bx-vdK5n.js                0.38 kB │ gzip:  0.24 kB
+dist/assets/earth-FTy1LcZJ.js                     0.39 kB │ gzip:  0.27 kB
+dist/assets/locate-fixed-DHrHC871.js              0.40 kB │ gzip:  0.23 kB
+dist/assets/ProfilePage-6LXnN-E1.js               0.44 kB │ gzip:  0.30 kB
+dist/assets/useSydneyClock-BKnMdAX-.js            0.54 kB │ gzip:  0.33 kB
+dist/assets/trash-2-pSH-KR0e.js                   0.56 kB │ gzip:  0.33 kB
+dist/assets/ConfirmDialog-DLbUifKe.js             0.60 kB │ gzip:  0.37 kB
+dist/assets/PageHeader-BU96bpLU.js                0.62 kB │ gzip:  0.37 kB
+dist/assets/TextArea-C-gqmraN.js                  0.66 kB │ gzip:  0.37 kB
+dist/assets/scheduling-BDV1siH-.js                0.74 kB │ gzip:  0.51 kB
+dist/assets/Input-B38lml1e.js                     0.77 kB │ gzip:  0.42 kB
+dist/assets/usePageRequest-BtyZwcel.js            0.95 kB │ gzip:  0.55 kB
+dist/assets/AccessDeniedPage-DaOWCPWA.js          1.40 kB │ gzip:  0.78 kB
+dist/assets/InfiniteLoadTrigger-D4VVELFQ.js       1.60 kB │ gzip:  0.85 kB
+dist/assets/AccountProfile-Bgdzt23D.js            1.86 kB │ gzip:  0.90 kB
+dist/assets/AdminProfilePage-DstYyRUa.js          2.47 kB │ gzip:  1.05 kB
+dist/assets/SearchBox-Cu-kHec6.js                 2.52 kB │ gzip:  1.12 kB
+dist/assets/SettingsPage-DcMq2QEF.js              2.59 kB │ gzip:  1.18 kB
+dist/assets/adminApi-DmCCJYiy.js                  2.64 kB │ gzip:  0.78 kB
+dist/assets/DateCalendar-BHgg8e0E.js              2.70 kB │ gzip:  1.37 kB
+dist/assets/GuestVisitPage-DZZO_EP5.js            2.96 kB │ gzip:  1.33 kB
+dist/assets/LoginPage-_V-PnycB.js                 3.56 kB │ gzip:  1.61 kB
+dist/assets/HistoryPage-DgQqMItk.js               3.69 kB │ gzip:  1.58 kB
+dist/assets/RosterPage-ZqWqF2U6.js                4.05 kB │ gzip:  1.81 kB
+dist/assets/TeamsPage-ajdXyem8.js                 4.57 kB │ gzip:  2.09 kB
+dist/assets/Select-Dohl_DnZ.js                    4.59 kB │ gzip:  2.03 kB
+dist/assets/AuditPage-bmwQhwBu.js                 4.60 kB │ gzip:  2.15 kB
+dist/assets/GuestRegistrationPage-Chrw5q3a.js     4.80 kB │ gzip:  2.17 kB
+dist/assets/ResponsiveDataTable-CRegOJXZ.js       5.33 kB │ gzip:  1.93 kB
+dist/assets/OverrideEditorModal-Dg2fHN_n.js       5.50 kB │ gzip:  2.09 kB
+dist/assets/GuestsPage-DLohNzlj.js                6.33 kB │ gzip:  2.72 kB
+dist/assets/RolePermissionsPage-CqZ0REir.js       8.79 kB │ gzip:  3.27 kB
+dist/assets/MyLeavePage-oCBeou3c.js              10.59 kB │ gzip:  4.22 kB
+dist/assets/LeaveManagementPage-kLbaNgw5.js      12.99 kB │ gzip:  5.22 kB
+dist/assets/AdminAttendancePage-DmehQnT3.js      15.75 kB │ gzip:  5.55 kB
+dist/assets/PeoplePage-BnyUovps.js               22.56 kB │ gzip:  6.91 kB
+dist/assets/DashboardPage-BVYXIA0y.js            26.26 kB │ gzip:  8.38 kB
+dist/assets/motion-BIswZmRS.js                  127.10 kB │ gzip: 41.79 kB
+dist/assets/index-DfRNJIvc.js                   137.45 kB │ gzip: 47.17 kB
+dist/assets/OperatorDashboardPage-Dkiftrhp.js   161.77 kB │ gzip: 48.17 kB
+dist/assets/react-B2bXU0Yz.js                   261.45 kB │ gzip: 83.15 kB
+✓ built in 6.83s

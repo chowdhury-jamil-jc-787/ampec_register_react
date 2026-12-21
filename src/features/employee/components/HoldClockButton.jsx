@@ -2,60 +2,23 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { LogIn, LogOut } from 'lucide-react';
 import { LoadingMark } from '../../../components/common/BrandLoader';
 import { attendanceApi } from '../../../api/attendanceApi';
-import { HOLD_TO_CLOCK_MS } from '../../../config/apiConfig';
+import { OFFICE, HOLD_TO_CLOCK_MS } from '../../../config/apiConfig';
 import { getCurrentLocation } from '../../../hooks/useGeolocation';
 import { useToast } from '../../../hooks/useToast';
 import { attendanceActionLock } from '../../../utils/attendanceActionLock';
 import { createHoldController } from '../../../utils/holdController';
 
+
 function getAttendanceError(error) {
-  const details = error?.details;
-
-  switch (error?.code) {
-    case 'outside_geofence': {
-      const distance = details?.distance_meters;
-      const radius = details?.allowed_radius_meters;
-
-      const radiusText = Number.isFinite(radius)
-        ? `within ${radius} metres of`
-        : 'inside the permitted area around';
-
-      const distanceText = Number.isFinite(distance)
-        ? `Your reported distance is ${distance.toLocaleString('en-AU', {
-            maximumFractionDigits: 2,
-          })} metres. `
-        : '';
-
-      return {
-        title: 'Outside attendance zone',
-        message: `${distanceText}Please move ${radiusText} the designated office location and try again.`,
-      };
-    }
-
-    case 'gps_accuracy_too_low':
-      return {
-        title: 'GPS accuracy insufficient',
-        message: `${error.message || 'Your GPS reading is not accurate enough.'} Enable precise location, move to an area with better GPS reception and try again.`,
-      };
-
-    case 'invalid_location':
-      return {
-        title: 'Invalid GPS location',
-        message: 'A valid GPS reading is required. Please enable location services and try again.',
-      };
-
-    case 'geofence_not_configured':
-      return {
-        title: 'Attendance location unavailable',
-        message: 'The office attendance location is not configured. Please contact your administrator.',
-      };
-
-    default:
-      return {
-        title: 'Unable to continue',
-        message: error?.message || 'Attendance action failed. Please try again.',
-      };
-  }
+  const messages = {
+    outside_geofence:'You must be within '+(error.details?.allowed_radius_meters || OFFICE.radius)+'m of the office.',
+    gps_accuracy_too_low:'Location accuracy must be within '+(error.details?.max_accuracy_meters || OFFICE.accuracy)+'m.',
+    invalid_location:'Please enable location.',
+    stale_location:'Refresh your location.',
+    no_scheduled_shift:'No shift scheduled today.',
+    too_early_to_clock_in:"Your shift hasn't started yet."
+  };
+  return {title:'Attendance',message:messages[error.code] || error.message};
 }
 
 export function HoldClockButton({

@@ -1,502 +1,113 @@
-TAP version 13
-# Subtest: API errors preserve status 401 and backend messages
-ok 1 - API errors preserve status 401 and backend messages
-  ---
-  duration_ms: 0.894029
-  type: 'test'
-  ...
-# Subtest: API errors preserve status 403 and backend messages
-ok 2 - API errors preserve status 403 and backend messages
-  ---
-  duration_ms: 0.314518
-  type: 'test'
-  ...
-# Subtest: API errors preserve status 409 and backend messages
-ok 3 - API errors preserve status 409 and backend messages
-  ---
-  duration_ms: 0.177651
-  type: 'test'
-  ...
-# Subtest: API errors preserve status 422 and backend messages
-ok 4 - API errors preserve status 422 and backend messages
-  ---
-  duration_ms: 0.208385
-  type: 'test'
-  ...
-# Subtest: FastAPI field-validation detail stays available
-ok 5 - FastAPI field-validation detail stays available
-  ---
-  duration_ms: 0.348751
-  type: 'test'
-  ...
-# Subtest: network errors have a useful retry message
-ok 6 - network errors have a useful retry message
-  ---
-  duration_ms: 0.434519
-  type: 'test'
-  ...
-# Subtest: already normalized errors keep their metadata
-ok 7 - already normalized errors keep their metadata
-  ---
-  duration_ms: 0.173963
-  type: 'test'
-  ...
-# Subtest: appearance defaults are complete and independently copied
-ok 8 - appearance defaults are complete and independently copied
-  ---
-  duration_ms: 3.963056
-  type: 'test'
-  ...
-# Subtest: allowed appearance settings persist without unrelated properties
-ok 9 - allowed appearance settings persist without unrelated properties
-  ---
-  duration_ms: 0.179503
-  type: 'test'
-  ...
-# Subtest: invalid strings and booleans do not become CSS settings
-ok 10 - invalid strings and booleans do not become CSS settings
-  ---
-  duration_ms: 0.179827
-  type: 'test'
-  ...
-# Subtest: malformed browser storage falls back to defaults
-ok 11 - malformed browser storage falls back to defaults
-  ---
-  duration_ms: 0.347827
-  type: 'test'
-  ...
-# Subtest: unavailable browser storage falls back to defaults
-ok 12 - unavailable browser storage falls back to defaults
-  ---
-  duration_ms: 0.405932
-  type: 'test'
-  ...
-# Subtest: existing motion-off preference is migrated
-ok 13 - existing motion-off preference is migrated
-  ---
-  duration_ms: 0.122369
-  type: 'test'
-  ...
-# Subtest: saved normalized appearance wins over legacy motion setting
-ok 14 - saved normalized appearance wins over legacy motion setting
-  ---
-  duration_ms: 0.21197
-  type: 'test'
-  ...
-# Subtest: arrays and primitives are not valid preference objects
-ok 15 - arrays and primitives are not valid preference objects
-  ---
-  duration_ms: 0.179554
-  type: 'test'
-  ...
-# Subtest: Presets produce materially different surfaces and motion settings
-ok 16 - Presets produce materially different surfaces and motion settings
-  ---
-  duration_ms: 0.797239
-  type: 'test'
-  ...
-# Subtest: page and mobile clock controls cannot acquire the same in-flight action
-ok 17 - page and mobile clock controls cannot acquire the same in-flight action
-  ---
-  duration_ms: 0.807887
-  type: 'test'
-  ...
-# Subtest: all clock controls receive busy-state updates and can unsubscribe
-ok 18 - all clock controls receive busy-state updates and can unsubscribe
-  ---
-  duration_ms: 0.882608
-  type: 'test'
-  ...
-# Subtest: Tooltip is separated from a control when there is room above
-ok 19 - Tooltip is separated from a control when there is room above
-  ---
-  duration_ms: 2.028601
-  type: 'test'
-  ...
-# Subtest: Tooltip flips below a control at the top viewport edge
-ok 20 - Tooltip flips below a control at the top viewport edge
-  ---
-  duration_ms: 0.409534
-  type: 'test'
-  ...
-# Subtest: Tooltip is clamped away from the right edge
-ok 21 - Tooltip is clamped away from the right edge
-  ---
-  duration_ms: 1.650791
-  type: 'test'
-  ...
-# Subtest: Tooltip is clamped away from the left edge
-ok 22 - Tooltip is clamped away from the left edge
-  ---
-  duration_ms: 0.244877
-  type: 'test'
-  ...
-# Subtest: Dropdown near the bottom flips upward
-ok 23 - Dropdown near the bottom flips upward
-  ---
-  duration_ms: 0.378573
-  type: 'test'
-  ...
-# Subtest: Dropdown preserves aligned field left position
-ok 24 - Dropdown preserves aligned field left position
-  ---
-  duration_ms: 0.177916
-  type: 'test'
-  ...
-# Subtest: Floating panels respect zoomed visual viewport offsets
-ok 25 - Floating panels respect zoomed visual viewport offsets
-  ---
-  duration_ms: 0.395601
-  type: 'test'
-  ...
-# Subtest: hold schedules one timed completion
-ok 26 - hold schedules one timed completion
-  ---
-  duration_ms: 1.810129
-  type: 'test'
-  ...
-# Subtest: repeated press cannot schedule concurrent holds
-ok 27 - repeated press cannot schedule concurrent holds
-  ---
-  duration_ms: 0.445939
-  type: 'test'
-  ...
-# Subtest: early release cancels clock action
-ok 28 - early release cancels clock action
-  ---
-  duration_ms: 2.403314
-  type: 'test'
-  ...
-# Subtest: stale timer cannot complete a later hold
-ok 29 - stale timer cannot complete a later hold
-  ---
-  duration_ms: 0.85457
-  type: 'test'
-  ...
-# Subtest: duplicate timer callback cannot clock twice
-ok 30 - duplicate timer callback cannot clock twice
-  ---
-  duration_ms: 0.399501
-  type: 'test'
-  ...
-# Subtest: cancellation is idempotent
-ok 31 - cancellation is idempotent
-  ---
-  duration_ms: 0.443297
-  type: 'test'
-  ...
-# Subtest: zero latitude and longitude are valid GPS coordinates
-ok 32 - zero latitude and longitude are valid GPS coordinates
-  ---
-  duration_ms: 1.082762
-  type: 'test'
-  ...
-# Subtest: missing and out-of-range coordinates never create map URLs
-ok 33 - missing and out-of-range coordinates never create map URLs
-  ---
-  duration_ms: 0.264736
-  type: 'test'
-  ...
-# Subtest: map URLs preserve real coordinates and attribution provider
-ok 34 - map URLs preserve real coordinates and attribution provider
-  ---
-  duration_ms: 1.673335
-  type: 'test'
-  ...
-# Subtest: bounded map extent stays valid at the poles and dateline
-ok 35 - bounded map extent stays valid at the poles and dateline
-  ---
-  duration_ms: 0.33967
-  type: 'test'
-  ...
-# Subtest: accuracy is readable in metres and kilometres
-ok 36 - accuracy is readable in metres and kilometres
-  ---
-  duration_ms: 26.124244
-  type: 'test'
-  ...
-# Subtest: unreported accuracy is not falsely shown as perfect
-ok 37 - unreported accuracy is not falsely shown as perfect
-  ---
-  duration_ms: 0.168443
-  type: 'test'
-  ...
-# Subtest: approximate flag is informational and only for real readings
-ok 38 - approximate flag is informational and only for real readings
-  ---
-  duration_ms: 0.18143
-  type: 'test'
-  ...
-# Subtest: overlapping API pages are deduplicated without changing row order
-ok 39 - overlapping API pages are deduplicated without changing row order
-  ---
-  duration_ms: 3.564817
-  type: 'test'
-  ...
-# Subtest: numeric and string identifiers refer to the same record
-ok 40 - numeric and string identifiers refer to the same record
-  ---
-  duration_ms: 0.843837
-  type: 'test'
-  ...
-# Subtest: attendance summaries use their stable date key
-ok 41 - attendance summaries use their stable date key
-  ---
-  duration_ms: 0.181041
-  type: 'test'
-  ...
-# Subtest: unkeyed records do not overwrite each other
-ok 42 - unkeyed records do not overwrite each other
-  ---
-  duration_ms: 0.174913
-  type: 'test'
-  ...
-# Subtest: only one append can be in flight per collection
-ok 43 - only one append can be in flight per collection
-  ---
-  duration_ms: 0.327176
-  type: 'test'
-  ...
-# Subtest: a filter reset invalidates stale responses and loading cleanup
-ok 44 - a filter reset invalidates stale responses and loading cleanup
-  ---
-  duration_ms: 0.120787
-  type: 'test'
-  ...
-# Subtest: successful cursors cannot be requested repeatedly
-ok 45 - successful cursors cannot be requested repeatedly
-  ---
-  duration_ms: 0.211411
-  type: 'test'
-  ...
-# Subtest: failed pages remain retryable
-ok 46 - failed pages remain retryable
-  ---
-  duration_ms: 0.103746
-  type: 'test'
-  ...
-# Subtest: the final page cannot trigger more API requests
-ok 47 - the final page cannot trigger more API requests
-  ---
-  duration_ms: 0.260153
-  type: 'test'
-  ...
-# Subtest: missing, repeated, or cycling cursors terminate safely
-ok 48 - missing, repeated, or cycling cursors terminate safely
-  ---
-  duration_ms: 0.992744
-  type: 'test'
-  ...
-# Subtest: query reset clears terminal state and consumed cursors
-ok 49 - query reset clears terminal state and consumed cursors
-  ---
-  duration_ms: 1.502859
-  type: 'test'
-  ...
-# Subtest: unmount invalidation prevents delayed state updates
-ok 50 - unmount invalidation prevents delayed state updates
-  ---
-  duration_ms: 0.160926
-  type: 'test'
-  ...
-# Subtest: anonymous accounts are denied administrative permissions
-ok 51 - anonymous accounts are denied administrative permissions
-  ---
-  duration_ms: 5.315557
-  type: 'test'
-  ...
-# Subtest: actual admin role has permanent permission access
-ok 52 - actual admin role has permanent permission access
-  ---
-  duration_ms: 4.506725
-  type: 'test'
-  ...
-# Subtest: operator role alone grants nothing
-ok 53 - operator role alone grants nothing
-  ---
-  duration_ms: 0.27329
-  type: 'test'
-  ...
-# Subtest: access_page and job position cannot authorize admin operations
-ok 54 - access_page and job position cannot authorize admin operations
-  ---
-  duration_ms: 0.232332
-  type: 'test'
-  ...
-# Subtest: explicit employee administrative permissions are supported
-ok 55 - explicit employee administrative permissions are supported
-  ---
-  duration_ms: 0.210025
-  type: 'test'
-  ...
-# Subtest: permission lists normalize malformed and duplicate values
-ok 56 - permission lists normalize malformed and duplicate values
-  ---
-  duration_ms: 4.31899
-  type: 'test'
-  ...
-# Subtest: view permission does not imply an edit permission
-ok 57 - view permission does not imply an edit permission
-  ---
-  duration_ms: 0.230127
-  type: 'test'
-  ...
-# Subtest: any and all permission checks retain their expected semantics
-ok 58 - any and all permission checks retain their expected semantics
-  ---
-  duration_ms: 0.130789
-  type: 'test'
-  ...
-# Subtest: landing route is the first actually authorized admin route
-ok 59 - landing route is the first actually authorized admin route
-  ---
-  duration_ms: 0.298451
-  type: 'test'
-  ...
-# Subtest: self-service remains independent of administrative permissions
-ok 60 - self-service remains independent of administrative permissions
-  ---
-  duration_ms: 0.393094
-  type: 'test'
-  ...
-# Subtest: self-clock exemptions remain unchanged
-ok 61 - self-clock exemptions remain unchanged
-  ---
-  duration_ms: 2.938183
-  type: 'test'
-  ...
-# Subtest: unprivileged operator keeps the restricted operator landing screen
-ok 62 - unprivileged operator keeps the restricted operator landing screen
-  ---
-  duration_ms: 0.894395
-  type: 'test'
-  ...
-# Subtest: Remember Me persists both tokens in local storage
-ok 63 - Remember Me persists both tokens in local storage
-  ---
-  duration_ms: 1.658984
-  type: 'test'
-  ...
-# Subtest: Unchecked Remember Me uses session storage only
-ok 64 - Unchecked Remember Me uses session storage only
-  ---
-  duration_ms: 0.565905
-  type: 'test'
-  ...
-# Subtest: Switching storage mode removes the other login pair
-ok 65 - Switching storage mode removes the other login pair
-  ---
-  duration_ms: 0.618349
-  type: 'test'
-  ...
-# Subtest: Session recovery reads saved tokens without a memory cache
-ok 66 - Session recovery reads saved tokens without a memory cache
-  ---
-  duration_ms: 0.382264
-  type: 'test'
-  ...
-# Subtest: Token rotation retains the refresh token only when explicitly requested
-ok 67 - Token rotation retains the refresh token only when explicitly requested
-  ---
-  duration_ms: 1.641147
-  type: 'test'
-  ...
-# Subtest: New login never inherits another login refresh token
-ok 68 - New login never inherits another login refresh token
-  ---
-  duration_ms: 0.239687
-  type: 'test'
-  ...
-# Subtest: Session and local pairs are never combined
-ok 69 - Session and local pairs are never combined
-  ---
-  duration_ms: 0.117583
-  type: 'test'
-  ...
-# Subtest: Logout clears local and session tokens
-ok 70 - Logout clears local and session tokens
-  ---
-  duration_ms: 0.170727
-  type: 'test'
-  ...
-# Subtest: A logout in another tab is not undone by a stale memory copy
-ok 71 - A logout in another tab is not undone by a stale memory copy
-  ---
-  duration_ms: 0.180898
-  type: 'test'
-  ...
-# Subtest: Blocked storage keeps a matching in-memory pair but reports no persistence
-ok 72 - Blocked storage keeps a matching in-memory pair but reports no persistence
-  ---
-  duration_ms: 0.76317
-  type: 'test'
-  ...
-# Subtest: Missing access token is rejected
-ok 73 - Missing access token is rejected
-  ---
-  duration_ms: 0.622999
-  type: 'test'
-  ...
-# Subtest: Session version is stable during token refresh, changes for login and logout
-ok 74 - Session version is stable during token refresh, changes for login and logout
-  ---
-  duration_ms: 0.175834
-  type: 'test'
-  ...
-# Subtest: Only 401 invalidates a saved authentication session
-ok 75 - Only 401 invalidates a saved authentication session
-  ---
-  duration_ms: 0.137426
-  type: 'test'
-  ...
-# Subtest: Remembered username stores no password
-ok 76 - Remembered username stores no password
-  ---
-  duration_ms: 0.150153
-  type: 'test'
-  ...
-# Subtest: Turning remember off removes the saved username
-ok 77 - Turning remember off removes the saved username
-  ---
-  duration_ms: 0.257721
-  type: 'test'
-  ...
-# Subtest: Guest form details survive remount and a reload in the same tab
-ok 78 - Guest form details survive remount and a reload in the same tab
-  ---
-  duration_ms: 0.747863
-  type: 'test'
-  ...
-# Subtest: Saving a guest visit token does not erase the guest form
-ok 79 - Saving a guest visit token does not erase the guest form
-  ---
-  duration_ms: 0.318102
-  type: 'test'
-  ...
-# Subtest: Clear guest details removes values without clearing an active visit token
-ok 80 - Clear guest details removes values without clearing an active visit token
-  ---
-  duration_ms: 0.112064
-  type: 'test'
-  ...
-# Subtest: Guest draft only stores the documented fields
-ok 81 - Guest draft only stores the documented fields
-  ---
-  duration_ms: 0.097508
-  type: 'test'
-  ...
-# Subtest: Guest draft ignores corrupted storage
-ok 82 - Guest draft ignores corrupted storage
-  ---
-  duration_ms: 0.207855
-  type: 'test'
-  ...
-1..82
-# tests 82
-# suites 0
-# pass 82
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 496.887772
+> ampec-register-web@1.5.0 test
+> node --test
+
+✔ API errors preserve status 401 and backend messages (1.620342ms)
+✔ API errors preserve status 403 and backend messages (0.635936ms)
+✔ API errors preserve status 409 and backend messages (0.169595ms)
+✔ API errors preserve status 422 and backend messages (0.08336ms)
+✔ FastAPI field-validation detail stays available (4.262116ms)
+✔ network errors have a useful retry message (0.775934ms)
+✔ already normalized errors keep their metadata (0.122085ms)
+✔ appearance defaults are complete and independently copied (3.558051ms)
+✔ allowed appearance settings persist without unrelated properties (0.479752ms)
+✔ invalid strings and booleans do not become CSS settings (0.287575ms)
+✔ malformed browser storage falls back to defaults (0.649789ms)
+✔ unavailable browser storage falls back to defaults (0.736115ms)
+✔ existing motion-off preference is migrated (1.30075ms)
+✔ saved normalized appearance wins over legacy motion setting (0.302076ms)
+✔ arrays and primitives are not valid preference objects (0.873977ms)
+✔ Presets produce materially different surfaces and motion settings (1.054156ms)
+✔ page and mobile clock controls cannot acquire the same in-flight action (1.442014ms)
+✔ all clock controls receive busy-state updates and can unsubscribe (2.49531ms)
+✔ calendar handles leap year, year boundaries and invalid dates (3.479963ms)
+✔ single click replaces a previous single date (1.197927ms)
+✔ non-consecutive dates toggle independently and stay sorted (0.323627ms)
+✔ reversed range selects both ends but skips weekends (0.308281ms)
+✔ incomplete or weekend-only leave selection has no submittable days (0.296056ms)
+✔ leave guard signals a selection over the 366-day API limit (3.874044ms)
+✔ roster loads only required weeks and trims dates across New Year (1.063045ms)
+✔ one weekend roster day is preserved (0.834548ms)
+✔ stale roster ranges stop before fetching additional weeks (0.870513ms)
+✔ invalid or reversed roster periods cannot trigger a request (1.481673ms)
+✔ Tooltip is separated from a control when there is room above (2.227793ms)
+✔ Tooltip flips below a control at the top viewport edge (0.403391ms)
+✔ Tooltip is clamped away from the right edge (0.195673ms)
+✔ Tooltip is clamped away from the left edge (0.207203ms)
+✔ Dropdown near the bottom flips upward (0.214817ms)
+✔ Dropdown preserves aligned field left position (0.177651ms)
+✔ Floating panels respect zoomed visual viewport offsets (0.408029ms)
+✔ hold schedules one timed completion (1.852936ms)
+✔ repeated press cannot schedule concurrent holds (0.306944ms)
+✔ early release cancels clock action (2.506496ms)
+✔ stale timer cannot complete a later hold (1.579356ms)
+✔ duplicate timer callback cannot clock twice (0.283026ms)
+✔ cancellation is idempotent (0.30207ms)
+✔ zero latitude and longitude are valid GPS coordinates (10.057173ms)
+✔ missing and out-of-range coordinates never create map URLs (0.266948ms)
+✔ map URLs preserve real coordinates and attribution provider (0.428738ms)
+✔ bounded map extent stays valid at the poles and dateline (3.319084ms)
+✔ accuracy is readable in metres and kilometres (37.997641ms)
+✔ unreported accuracy is not falsely shown as perfect (0.255287ms)
+✔ approximate flag is informational and only for real readings (0.149742ms)
+✔ overlapping API pages are deduplicated without changing row order (3.327696ms)
+✔ numeric and string identifiers refer to the same record (0.940296ms)
+✔ attendance summaries use their stable date key (0.212109ms)
+✔ unkeyed records do not overwrite each other (0.865238ms)
+✔ only one append can be in flight per collection (1.426311ms)
+✔ a filter reset invalidates stale responses and loading cleanup (0.354866ms)
+✔ successful cursors cannot be requested repeatedly (0.399056ms)
+✔ failed pages remain retryable (0.210076ms)
+✔ the final page cannot trigger more API requests (0.299788ms)
+✔ missing, repeated, or cycling cursors terminate safely (0.703843ms)
+✔ query reset clears terminal state and consumed cursors (0.259055ms)
+✔ unmount invalidation prevents delayed state updates (0.246658ms)
+✔ anonymous accounts are denied administrative permissions (1.563159ms)
+✔ actual admin role has permanent permission access (0.343162ms)
+✔ operator role alone grants nothing (0.149325ms)
+✔ access_page and job position cannot authorize admin operations (0.233782ms)
+✔ explicit employee administrative permissions are supported (0.109807ms)
+✔ permission lists normalize malformed and duplicate values (0.770039ms)
+✔ view permission does not imply an edit permission (0.166337ms)
+✔ any and all permission checks retain their expected semantics (0.302992ms)
+✔ grants open optional pages without replacing the operator dashboard (0.143904ms)
+✔ supervisors land in their dashboard or personal profile (0.392015ms)
+✔ only active operators can clock, independent of access page or email (1.434881ms)
+✔ no legacy clock-out or administrative schedule writes (0.308079ms)
+✔ permission and team administration are admin-only (0.189548ms)
+✔ operator cannot monitor attendance or approve leave even with stale grants (0.152147ms)
+✔ supervisor directory requires team scope and admins retain their account tools (0.128675ms)
+✔ Remember Me persists both tokens in local storage (2.821759ms)
+✔ Unchecked Remember Me uses session storage only (0.291003ms)
+✔ Switching storage mode removes the other login pair (0.203643ms)
+✔ Session recovery reads saved tokens without a memory cache (0.140149ms)
+✔ Token rotation retains the refresh token only when explicitly requested (0.444141ms)
+✔ New login never inherits another login refresh token (0.284547ms)
+✔ Session and local pairs are never combined (0.117961ms)
+✔ Logout clears local and session tokens (0.12812ms)
+✔ A logout in another tab is not undone by a stale memory copy (0.129181ms)
+✔ Blocked storage keeps a matching in-memory pair but reports no persistence (0.300193ms)
+✔ Missing access token is rejected (0.646266ms)
+✔ Session version is stable during token refresh, changes for login and logout (0.56553ms)
+✔ Only 401 invalidates a saved authentication session (0.368666ms)
+✔ Remembered username stores no password (0.270023ms)
+✔ Turning remember off removes the saved username (0.065964ms)
+✔ Guest form details survive remount and a reload in the same tab (5.320731ms)
+✔ Saving a guest visit token does not erase the guest form (0.206939ms)
+✔ Clear guest details removes values without clearing an active visit token (0.089684ms)
+✔ Guest draft only stores the documented fields (0.121149ms)
+✔ Guest draft ignores corrupted storage (0.247138ms)
+✔ pay and roster weeks use Sydney calendar dates (2.210993ms)
+✔ single day produces one override (1.294282ms)
+✔ invalid ranges never submit (0.904771ms)
+✔ range reports conflicts without losing subsequent successes (0.340694ms)
+✔ lost permission stops remaining submissions (0.294751ms)
+✔ GPS uses the reported timestamp and rejects stale/future fixes (0.706371ms)
+✔ distance uses metres and unrounded boundary values (0.544088ms)
+ℹ tests 102
+ℹ suites 0
+ℹ pass 102
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 805.061363

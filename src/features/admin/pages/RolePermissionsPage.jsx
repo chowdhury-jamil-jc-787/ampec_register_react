@@ -9,7 +9,7 @@ import { PageHeader } from '../../../components/common/PageHeader';
 import { Select } from '../../../components/common/Select';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../hooks/useToast';
-import { hasPermission } from '../../../utils/permissions';
+import { eligible, hasPermission } from '../../../utils/permissions';
 
 const ROLES = [
   { value: 'admin', label: 'Admin' },
@@ -17,7 +17,7 @@ const ROLES = [
   { value: 'employee', label: 'Employee' },
 ];
 const GROUPS = [
-  ['dashboard', 'Dashboard'], ['users', 'Users'], ['attendance', 'Attendance'],
+  ['dashboard', 'Dashboard'], ['users', 'Users'], ['teams','Teams'], ['attendance', 'Attendance'],
   ['guests', 'Guests'], ['leave', 'Leave'], ['shifts', 'Shifts'],
   ['shift_assignments', 'Shift Assignments'], ['shift_overrides', 'Shift Overrides'],
   ['shift_roster', 'Shift Roster'], ['permissions', 'Permissions'],
@@ -45,6 +45,7 @@ export default function RolePermissionsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [retained,setRetained]=useState([]);
   const sequence = useRef(0);
 
   const load = useCallback(async (targetRole) => {
@@ -55,16 +56,16 @@ export default function RolePermissionsPage() {
     try {
       const [catalogResponse, roleResponse] = await Promise.all([
         permissionApi.list(),
-        targetRole === 'admin' ? Promise.resolve(null) : permissionApi.forRole(targetRole),
+        permissionApi.forRole(targetRole),
       ]);
       if (requestId !== sequence.current) return;
       const entries = (Array.isArray(catalogResponse) ? catalogResponse : catalogResponse?.items || [])
-        .filter(isCode);
+        .filter(entry => isCode(entry) && eligible(targetRole, entry.code));
       const distinct = [...new Map(entries.map((entry) => [entry.code, entry])).values()];
-      const active = targetRole === 'admin'
-        ? distinct.map((entry) => entry.code)
-        : Array.isArray(roleResponse?.permissions) ? roleResponse.permissions : [];
+      const active = Array.isArray(roleResponse?.permissions) ? roleResponse.permissions : [];
       const verified = [...new Set(active.filter((code) => distinct.some((entry) => entry.code === code)))];
+      // PUT replaces all grants. Preserve legacy grants outside this editor.
+      setRetained(active.filter(code=>!verified.includes(code)));
       setCatalog(distinct);
       setSelected(verified);
       setSaved(verified);
@@ -108,9 +109,9 @@ export default function RolePermissionsPage() {
     setSaveError('');
     try {
       // The PUT request replaces the ENTIRE list for the role, not only changed codes.
-      const response = await permissionApi.update(role, selected);
+      const response = await permissionApi.update(role, [...selected,...retained]);
       const accepted = Array.isArray(response?.permissions) ? response.permissions : selected;
-      const clean = [...new Set(accepted)];
+      const clean = [...new Set(accepted)].filter(code=>eligible(role,code));
       setSelected(clean);
       setSaved(clean);
       showToast(`${ROLES.find((item) => item.value === role)?.label} permissions saved for every user in that role.`, { type: 'success' });
@@ -152,9 +153,10 @@ export default function RolePermissionsPage() {
         </div>
       </section>
 
-      {role === 'admin' && <div className="permission-notice" role="status"><LockKeyhole size={18} /><span>Admin always has all permissions. This role cannot be modified.</span></div>}
+      {role === 'admin' && <div className="permission-notice" role="status"><LockKeyhole size={18} /><span>Admin permissions are fixed. Scheduling is reserved for supervisors.</span></div>}
       {!canManage && role !== 'admin' && <div className="permission-notice" role="status"><LockKeyhole size={18} /><span>You can view permissions, but only users with <code>permissions.manage</code> can save changes.</span></div>}
 
+      {!loading && !error && retained.length>0 && <p className="permission-notice">Existing grants outside this editor will be retained · {retained.join(', ')}</p>}
       {error && (
         <div className="permission-error" role="alert">
           <AlertCircle size={24} />

@@ -1,33 +1,69 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { currentFix } from '../utils/locationView';
+
+const precise = { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 };
+function unavailable(e) {
+  return Error(e?.code === 3 ? 'Location timed out. Try again.' : 'Please enable location.');
+}
 export function getCurrentLocation(options = {}) {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) { reject(new Error('Location services are not supported by this browser.')); return; }
-    navigator.geolocation.getCurrentPosition((position) => resolve({
-      latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy,
-    }), (error) => {
-      const messages = { 1: 'Location permission is required for attendance.', 2: 'Your current location could not be determined.', 3: 'Location request timed out. Please try again.' };
-      reject(new Error(messages[error.code] || error.message || 'Unable to read your location.'));
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0, ...options });
+    if (!navigator.geolocation) return reject(unavailable());
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        try {
+          const fix = currentFix(position);
+          window.dispatchEvent(new CustomEvent('ampec:fix', { detail: fix }));
+          resolve(fix);
+        } catch (e) {
+          reject(e);
+        }
+      },
+      (e) => reject(unavailable(e)),
+      { ...options, ...precise },
+    );
   });
 }
+
 export function useGeolocation() {
   const [location, setLocation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const generation = useRef(0);
-  const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; generation.current += 1; }; }, []);
+  useEffect(() => {
+    function update({ detail }) {
+      setLocation((prev) => (prev?.captured_at > detail.captured_at ? prev : detail));
+      setError('');
+    }
+    window.addEventListener('ampec:fix', update);
+    const gps = navigator.geolocation;
+    const watch = gps?.watchPosition?.(
+      (pos) => {
+        try {
+          update({ detail: currentFix(pos) });
+        } catch (e) {
+          setError(e.message);
+        }
+      },
+      (e) => setError(unavailable(e).message),
+      precise,
+    );
+    return () => {
+      generation.current++;
+      if (watch != null) gps.clearWatch(watch);
+      window.removeEventListener('ampec:fix', update);
+    };
+  }, []);
   const refresh = useCallback(async () => {
-    const request = ++generation.current;
-    setLoading(true); setError('');
+    const n = ++generation.current;
+    setLoading(true);
     try {
-      const next = await getCurrentLocation();
-      if (mounted.current && request === generation.current) setLocation(next);
-      return next;
-    } catch (err) {
-      if (mounted.current && request === generation.current) setError(err.message || 'Location unavailable.');
-      throw err;
-    } finally { if (mounted.current && request === generation.current) setLoading(false); }
+      return await getCurrentLocation();
+    } catch (e) {
+      if (n === generation.current) setError(e.message);
+      throw e;
+    } finally {
+      if (n === generation.current) setLoading(false);
+    }
   }, []);
   return { location, loading, error, refresh };
 }

@@ -9,13 +9,13 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), selec
 let openModals = 0;
 let originalOverflow = '';
 
-export function Modal({ open, onClose, title, subtitle, children, size = 'md', footer }) {
+export function Modal({ open, onClose, title, children, size = 'md', footer }) {
   const reduceMotion = useReducedMotionPreference();
   const panel = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const titleId = useId();
-  const descriptionId = useId();
+
 
   useEffect(() => {
     if (!open) return undefined;
@@ -59,13 +59,13 @@ export function Modal({ open, onClose, title, subtitle, children, size = 'md', f
         onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
         <motion.section ref={panel} data-ampec-dialog tabIndex={-1}
           className={`modal modal--${size}`} role="dialog" aria-modal="true"
-          aria-labelledby={titleId} aria-describedby={subtitle ? descriptionId : undefined}
+          aria-labelledby={titleId}
           initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.975 }}
           animate={{ opacity: 1, y: 0, scale: 1, transitionEnd: { transform: 'none' } }}
           exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985 }}
           transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}>
           <div className="modal__header">
-            <div><h2 id={titleId}>{title}</h2>{subtitle && <p id={descriptionId}>{subtitle}</p>}</div>
+            <div><h2 id={titleId}>{title}</h2></div>
             <IconButton label="Close" tooltipPlacement="bottom" onClick={onClose}><X size={19} /></IconButton>
           </div>
           <div className="modal__body">{children}</div>

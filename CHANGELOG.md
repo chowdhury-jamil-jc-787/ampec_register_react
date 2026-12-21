@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 — Dashboard, calendars and team directory
+
+Simplified operator navigation and dashboard, enabled wheel zoom with manual positioning, and kept the notification inbox and leave actions on their own pages. Added a searchable team table, assignment dialog, custom roster periods and a single calendar with three leave selection modes. Updated certificate controls, leave details and profile layouts. Reused the existing API and dependency versions.
+
+## 1.4.0 — Teams and personal schedules
+
+Added team links, supervisor range overrides, role-based navigation, operator dashboard, schedule inbox, weekly history, My Leave and a Leaflet office boundary map. Updated public configuration, automated checks and the production build. See UPDATED_FILES.md.
+
 ## 1.3.0 - Sculpted UI and session fixes
 
 ### Controls and overlays
